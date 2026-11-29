@@ -12,7 +12,7 @@ import { APP_TYPES, APPS, appById, defaultSettings, type AppDef, type AppTypeFil
 import '../Home/home.css';
 import './connect.css';
 
-type Open = { kind: 'sso'; id: ConnectionId } | { kind: 'edit'; id: ConnectionId } | null;
+type Open = { kind: 'sso'; id: ConnectionId } | { kind: 'edit'; id: ConnectionId; connecting?: boolean } | null;
 
 /** Demo connections were made before this page existed: give them filled-in picks. */
 function savedSettings(app: AppDef, conn?: Connection): ConnectionSettings {
@@ -342,7 +342,7 @@ function FormRow({ item, settings, set, showErrors }: { item: FormItem; settings
 function missingRequired(app: AppDef, s: ConnectionSettings): boolean {
   for (const sec of app.sections)
     for (const item of sec.items) {
-      const field = item.type === 'picker' ? item.field : item.type === 'toggle' && s[item.key] !== false ? item.field : undefined;
+      const field = item.type === 'picker' ? item.field : (item.type === 'toggle' || item.type === 'choice') && s[item.key] !== false ? item.field : undefined;
       if (!field?.required) continue;
       const v = s[field.key];
       if (Array.isArray(v) ? v.length === 0 : !v) return true;
@@ -378,10 +378,10 @@ function DisconnectConfirm({ app, onCancel, onConfirm }: { app: AppDef; onCancel
   );
 }
 
-function EditOverlay({ app, onClose }: { app: AppDef; onClose: () => void }) {
+function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClose: () => void; connecting?: boolean }) {
   const { state, setConnection } = useStore();
   const conn = state.connections.find((c) => c.id === app.id);
-  const [initial] = useState<ConnectionSettings>(() => savedSettings(app, conn));
+  const [initial] = useState<ConnectionSettings>(() => connecting && !conn?.connected ? defaultSettings(app) : savedSettings(app, conn));
   const [settings, setSettings] = useState<ConnectionSettings>(initial);
   const { requestLeave, confirmation } = useUnsavedChanges(JSON.stringify(settings) !== JSON.stringify(initial));
   const requestClose = () => requestLeave(onClose);
@@ -395,7 +395,17 @@ function EditOverlay({ app, onClose }: { app: AppDef; onClose: () => void }) {
       focusFirstInvalid(event.currentTarget.closest('[role="dialog"]'));
       return;
     }
-    setConnection(app.id, { settings }, `${app.name} settings saved`);
+    if (connecting) {
+      const another = !!conn?.connected;
+      setConnection(
+        app.id,
+        { connected: true, failed: false, settings },
+        another ? `${app.name} server connected` : `${app.name} connected`,
+        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection  •  ${app.connectedMeta}  •  Just now` },
+      );
+    } else {
+      setConnection(app.id, { settings }, `${app.name} settings saved`);
+    }
     onClose();
   };
 
@@ -423,10 +433,10 @@ function EditOverlay({ app, onClose }: { app: AppDef; onClose: () => void }) {
         ))}
 
         <div className="cx-actions">
-          <button type="button" className="btn btn--remove t-btn cx-disconnect" onClick={() => setConfirm(true)}>
+          {conn?.connected && <button type="button" className="btn btn--remove t-btn cx-disconnect" onClick={() => setConfirm(true)}>
             <span className="minus-mark minus-mark--sm" />
             Disconnect
-          </button>
+          </button>}
           <button type="button" className="btn btn--save t-btn" onClick={save}>
             Save
             <Icon name="check-14-white" size={14} />
@@ -457,15 +467,8 @@ export function ConnectPage() {
   const isConnected = (id: ConnectionId) => state.connections.some((c) => c.id === id && c.connected);
 
   const connectApp = (app: AppDef) => {
-    const already = isConnected(app.id);
-    setConnection(
-      app.id,
-      { connected: true, failed: false, settings: already ? state.connections.find((c) => c.id === app.id)?.settings : defaultSettings(app) },
-      already ? `${app.name} server connected` : `${app.name} connected`,
-      { title: already ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection  •  ${app.connectedMeta}  •  Just now` },
-    );
-    // Figma: a successful sign-in opens that app's Edit overlay.
-    setOpen({ kind: 'edit', id: app.id });
+    // Keep the connection pending until its settings form is saved.
+    setOpen({ kind: 'edit', id: app.id, connecting: true });
   };
 
   const cancelSso = (app: AppDef) => {
@@ -507,7 +510,7 @@ export function ConnectPage() {
       </main>
 
       {sso && <SsoWindow app={sso} onCancel={() => cancelSso(sso)} onConnect={() => connectApp(sso)} />}
-      {edit && <EditOverlay key={edit.id} app={edit} onClose={close} />}
+      {edit && <EditOverlay key={edit.id} app={edit} connecting={open?.kind === 'edit' && open.connecting} onClose={close} />}
     </AppLayout>
   );
 }

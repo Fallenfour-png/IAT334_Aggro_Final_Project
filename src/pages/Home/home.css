@@ -895,6 +895,32 @@
 }
 
 /* ---------- Welcome checklist (Figma "empty start" / "… selection") ---------- */
+.page--welcome {
+  justify-content: center;
+  padding-block: clamp(32px, 6vh, 72px);
+}
+.page--welcome > .welcome,
+.page--welcome > .welcome-steps {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.page--welcome .welcome {
+  align-items: center;
+  text-align: center;
+}
+.page--welcome .welcome__sub {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+@media (max-width: 1000px) {
+  .page--welcome .welcome-steps {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+  }
+}
+
 .welcome {
   display: flex;
   flex-direction: column;
@@ -939,6 +965,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.welcome-step.is-completing {
+  animation: welcome-complete 700ms ease-out;
+}
+.welcome-step.is-completing .welcome-step__title img {
+  animation: welcome-check 400ms ease-out both;
+}
+@keyframes welcome-complete {
+  40% { box-shadow: 0 0 0 4px var(--accent-tint); transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+@keyframes welcome-check {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-step.is-completing,
+  .welcome-step.is-completing .welcome-step__title img {
+    animation: none;
+  }
 }
 .welcome-step__title {
   display: inline-flex;

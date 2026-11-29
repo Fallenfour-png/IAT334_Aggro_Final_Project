@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../lib/icons';
 import { newId, useStore } from '../../state/store';
 import { withTestData } from '../../state/testData';
-import type { AppState } from '../../state/types';
+import type { AppState, Project } from '../../state/types';
 import '../Games/games.css';
+
+const seenProgress = new WeakMap<Project, { connect: boolean; goal: boolean }>();
 
 /** Bell notification for the first data arriving. */
 function notifyReady(s: AppState): AppState {
@@ -19,14 +22,35 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
   const project = state.project!;
   const connected = state.connections.some((c) => c.connected);
   const hasGoal = state.goals.length > 0;
+  const [progress, setProgress] = useState(() => seenProgress.get(project) ?? { connect: connected, goal: hasGoal });
+  const [celebrating, setCelebrating] = useState<string[]>([]);
+  const [showFinished, setShowFinished] = useState(false);
+
+  useEffect(() => {
+    const next = { connect: connected, goal: hasGoal };
+    const changed = (['connect', 'goal'] as const).filter((key) => next[key] && !progress[key]);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => {
+      setProgress(next);
+      if (changed.length) setCelebrating(reducedMotion ? [] : changed);
+      seenProgress.set(project, next);
+    }, changed.length && !reducedMotion ? 450 : 0);
+    return () => window.clearTimeout(timer);
+  }, [project, connected, hasGoal, progress.connect, progress.goal]);
+
+  useEffect(() => {
+    if (!progress.connect || !progress.goal) return;
+    const timer = window.setTimeout(() => setShowFinished(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, [progress.connect, progress.goal]);
   const steps = [
     {
       key: 'connect',
       icon: 'ob-link',
       title: 'Connect Your Platform(s)',
       detail: 'Connect your platform to start tracking performance.',
-      done: connected,
-      action: connected ? 'Add Another' : 'New Touchpoint',
+      done: progress.connect,
+      action: progress.connect ? 'Add Another' : 'New Touchpoint',
       onClick: () => navigate('/connect'),
     },
     {
@@ -34,8 +58,8 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
       icon: 'ob-target',
       title: 'Set Your First Goal',
       detail: 'Choose a metric, then set a target and deadline.',
-      done: hasGoal,
-      action: hasGoal ? 'Add Another Goal' : 'Add a Goal',
+      done: progress.goal,
+      action: progress.goal ? 'Add Another Goal' : 'Add a Goal',
       onClick: onAddGoal,
     },
     {
@@ -59,7 +83,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
         </h1>
         <p className="welcome__sub">
           <span className="t-h3 c-1">Let’s get your dashboard ready!</span>
-          <span className="t-h4">
+          <span className="t-h4" role="status" aria-live="polite">
             <span className="c-1">{complete} of 3</span> <span className="c-3">complete</span>
           </span>
         </p>
@@ -67,7 +91,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
 
       <div className="welcome-steps">
         {steps.map((s) => (
-          <article key={s.key} className={`card welcome-step ${s.done ? 'is-done' : ''}`}>
+          <article key={s.key} className={`card welcome-step ${s.done ? 'is-done' : ''} ${celebrating.includes(s.key) ? 'is-completing' : ''}`}>
             <span className="welcome-step__icon">
               <Icon name={s.icon} size={22} />
             </span>
@@ -84,7 +108,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
         ))}
       </div>
 
-      {complete === 3 &&
+      {complete === 3 && showFinished &&
         createPortal(
           <div className="scrim">
             <div className="ob-dialog ob-done" style={{ width: 759 }} role="dialog" aria-modal="true">

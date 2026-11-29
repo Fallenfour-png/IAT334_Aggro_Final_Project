@@ -71,20 +71,26 @@
 .nav-item .icon-active {
   opacity: 0;
 }
-.nav-item:hover,
+.nav-item:hover:not(.is-muted),
 .nav-item.is-selected {
   color: var(--text-accent);
 }
-.nav-item:hover .icon-active,
+.nav-item:hover:not(.is-muted) .icon-active,
 .nav-item.is-selected .icon-active {
   opacity: 1;
 }
-.nav-item:hover .icon-default,
+.nav-item:hover:not(.is-muted) .icon-default,
 .nav-item.is-selected .icon-default {
   opacity: 0;
 }
 .nav-item.is-selected {
   background: var(--accent-tint);
+}
+.nav-item.is-muted {
+  color: #b5b9c0;
+}
+.nav-item.is-muted .icon-default {
+  opacity: 0.45;
 }
 
 /* ---------- Topbar (Figma "Color Topbar", 64px) ---------- */

@@ -26,23 +26,13 @@ export function HomePage() {
   // Touchpoints are logged from Connect in this prototype stage (Figma: "Add Touchpoint" → Connect).
   const newTouchpoint = () => navigate('/connect');
   const setup = state.project?.setupDone === false;
-  const connected = state.connections.some((c) => c.connected);
   const touchpoint = open?.kind === 'touchpoint' ? state.touchpoints.find((t) => t.id === open.id) : undefined;
 
   return (
     <AppLayout crumbs={[{ label: 'Home' }]}>
-      <main className="page">
+      <main className={`page${setup ? ' page--welcome' : ''}`}>
         {setup ? (
-          <>
-            <WelcomeSetup onAddGoal={() => setOpen({ kind: 'goal' })} />
-            {/* While setting up, the range bar and KPIs appear once something is connected (Figma "empty start" → "All Set Up"). */}
-            {connected && (
-              <>
-                <DashboardRange />
-                <KpiCarousel />
-              </>
-            )}
-          </>
+          <WelcomeSetup onAddGoal={() => setOpen({ kind: 'goal' })} />
         ) : (
           <>
             <ProjectHeader onOpenTouchpoint={(t) => setOpen({ kind: 'touchpoint', id: t.id })} />
@@ -51,14 +41,18 @@ export function HomePage() {
           </>
         )}
         {/* Figma Home (3726:60269): Goals | Upcoming Milestones, then Conversion Points | Touchpoint updates. */}
-        <div className="dash-row">
-          <GoalsCard onAdd={() => setOpen({ kind: 'goal' })} onOpen={(goal) => setOpen({ kind: 'goal', goal })} />
-          <MilestonesCard onAdd={() => setOpen({ kind: 'milestone' })} onOpen={(milestone) => setOpen({ kind: 'milestone', milestone })} />
-        </div>
-        <div className="dash-row">
-          <ConversionCard />
-          <TouchpointsCard onAdd={newTouchpoint} onOpen={(t) => setOpen({ kind: 'touchpoint', id: t.id })} />
-        </div>
+        {!setup && (
+          <>
+            <div className="dash-row">
+              <GoalsCard onAdd={() => setOpen({ kind: 'goal' })} onOpen={(goal) => setOpen({ kind: 'goal', goal })} />
+              <MilestonesCard onAdd={() => setOpen({ kind: 'milestone' })} onOpen={(milestone) => setOpen({ kind: 'milestone', milestone })} />
+            </div>
+            <div className="dash-row">
+              <ConversionCard />
+              <TouchpointsCard onAdd={newTouchpoint} onOpen={(t) => setOpen({ kind: 'touchpoint', id: t.id })} />
+            </div>
+          </>
+        )}
       </main>
 
       {open?.kind === 'goal' && <GoalDialog key={open.goal?.id ?? 'new'} goal={open.goal} onClose={close} />}

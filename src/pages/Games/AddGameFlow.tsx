@@ -238,14 +238,7 @@ export function AddGameFlow({ onClose, onOpen }: { onClose: () => void; onOpen: 
           {cover ? (
             <img src={cover} alt="" />
           ) : (
-            <>
-              <Icon name="ob-upload" size={31} />
-              <span>
-                Upload Cover
-                <br />
-                Image
-              </span>
-            </>
+            <Icon name="ob-upload" size={139} />
           )}
         </button>
         {cover && (

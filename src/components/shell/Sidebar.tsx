@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { iconUrl } from '../../lib/icons';
 import { useStore } from '../../state/store';
 
@@ -22,14 +22,21 @@ function NavIcon({ icon, active }: { icon: string; active?: boolean }) {
 export function Sidebar() {
   const { state } = useStore();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const newGameHome = state.project?.setupDone === false && pathname === '/';
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-project" title={state.project?.name}>
+      <button type="button" className="sidebar-project" title={state.project?.name} aria-label="Back to games" onClick={() => navigate('/games')}>
         AG
-      </div>
+      </button>
       <nav className="sidebar-nav">
-        {ITEMS.map((item) => (
+        {ITEMS.map((item) => newGameHome && item.to !== '/' && item.to !== '/connect' ? (
+          <span key={item.to} className="nav-item is-muted" role="link" aria-disabled="true">
+            <NavIcon icon={item.icon} active={false} />
+            <span className="t-sub2">{item.label}</span>
+          </span>
+        ) : (
           <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-item ${isActive ? 'is-selected' : ''}`}>
             <NavIcon icon={item.icon} />
             <span className="t-sub2">{item.label}</span>
