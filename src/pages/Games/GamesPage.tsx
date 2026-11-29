@@ -77,7 +77,7 @@ export function GamesPage() {
               trigger={({ open, toggle }) => (
                 <button type="button" className="owner-btn" aria-expanded={open} onClick={toggle}>
                   <span className="t-body c-2">{owner}</span>
-                  <Icon name="chevron-down-sm" size={12} />
+                  <Icon name="expand-more" size={24} />
                 </button>
               )}
             >
