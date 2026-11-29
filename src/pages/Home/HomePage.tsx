@@ -2,19 +2,20 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../../components/shell/AppLayout';
 import { useStore } from '../../state/store';
-import type { Goal, Milestone } from '../../state/types';
-import { ConversionCard, GoalsCard, MilestonesCard, TouchpointsCard } from './Cards';
+import type { Goal } from '../../state/types';
+import { FindDialog, OppDetailsDialog } from '../Plan/Opportunities';
+import { ConversionCard, EventsFundsCard, GoalsCard, TouchpointsCard, type OppRef } from './Cards';
 import { GoalDialog } from './GoalDialog';
 import { DashboardRange, ProjectHeader } from './HeaderSection';
 import { KpiCarousel } from './KpiCarousel';
-import { MilestoneDialog } from './MilestoneDialog';
 import { TouchpointDialog } from './TouchpointDialog';
 import { WelcomeSetup } from './WelcomeSetup';
 import './home.css';
 
 type Open =
   | { kind: 'goal'; goal?: Goal }
-  | { kind: 'milestone'; milestone?: Milestone }
+  | { kind: 'opp'; opp: OppRef }
+  | { kind: 'find'; what: 'all' | 'event' | 'fund' }
   | { kind: 'touchpoint'; id: string }
   | null;
 
@@ -23,7 +24,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
-  // Touchpoints are logged from Connect in this prototype stage (Figma: "Add Touchpoint" → Connect).
+  // Touchpoints are managed on Connect ("View touchpoints →").
   const newTouchpoint = () => navigate('/connect');
   const setup = state.project?.setupDone === false;
   const touchpoint = open?.kind === 'touchpoint' ? state.touchpoints.find((t) => t.id === open.id) : undefined;
@@ -40,12 +41,12 @@ export function HomePage() {
             <KpiCarousel />
           </>
         )}
-        {/* Figma Home (3726:60269): Goals | Upcoming Milestones, then Conversion Points | Touchpoint updates. */}
+        {/* Figma Home v5 (3985:73814): Goals | Events & Funds, then Conversion Points | Activity Feed. */}
         {!setup && (
           <>
             <div className="dash-row">
               <GoalsCard onAdd={() => setOpen({ kind: 'goal' })} onOpen={(goal) => setOpen({ kind: 'goal', goal })} />
-              <MilestonesCard onAdd={() => setOpen({ kind: 'milestone' })} onOpen={(milestone) => setOpen({ kind: 'milestone', milestone })} />
+              <EventsFundsCard onOpen={(opp) => setOpen({ kind: 'opp', opp })} onFind={(what) => setOpen({ kind: 'find', what })} />
             </div>
             <div className="dash-row">
               <ConversionCard />
@@ -56,7 +57,8 @@ export function HomePage() {
       </main>
 
       {open?.kind === 'goal' && <GoalDialog key={open.goal?.id ?? 'new'} goal={open.goal} onClose={close} />}
-      {open?.kind === 'milestone' && <MilestoneDialog key={open.milestone?.id ?? 'new'} milestone={open.milestone} onClose={close} />}
+      {open?.kind === 'opp' && <OppDetailsDialog opp={open.opp} onClose={close} onViewMore={(what) => setOpen({ kind: 'find', what })} />}
+      {open?.kind === 'find' && <FindDialog kind={open.what} onClose={close} />}
       {touchpoint && <TouchpointDialog touchpoint={touchpoint} onClose={close} />}
     </AppLayout>
   );

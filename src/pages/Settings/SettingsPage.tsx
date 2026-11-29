@@ -14,6 +14,7 @@ import { useStore } from '../../state/store';
 import type { Account } from '../../state/types';
 import '../Home/home.css';
 import './settings.css';
+import { joinMeta } from '../../lib/meta';
 
 const TABS = [
   { id: 'account', label: 'Account' },
@@ -478,7 +479,7 @@ function AccountTab() {
               <EditButton label="Edit two-factor phone number" onClick={() => setOpen('phone')} />
             </Row>
             <ExpandRow label="Logged-in Devices" count="1 device">
-              <Person name="Chrome on Windows" detail="Vancouver, BC  ·  Active now" tag="This device" />
+              <Person name="Chrome on Windows" detail={joinMeta('Vancouver, BC', 'Active now')} tag="This device" />
             </ExpandRow>
           </div>
         </section>
@@ -523,21 +524,20 @@ function ProjectsTab() {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const others = (state.otherGames ?? []).flatMap((w, index) => (w.project ? [{ w, project: w.project, index }] : []));
-  /** New Project and Switch Projects both open the Games screen (the start of onboarding). */
+  /** New Project and Switch Project both open the Games screen (the start of onboarding). */
   const toGames = () => navigate('/games');
 
   return (
     <>
-      <button type="button" className="cta st-new" onClick={toGames}>
-        <span className="t-body">New Project</span>
-        <Icon name="plus-white" size={20} tint />
+      <button type="button" className="btn btn--primary t-btn st-new" onClick={toGames}>
+        {'New Project + '}
       </button>
 
       <div className="st-columns">
         {project && (
           <section className="card">
             <div className="st-title-row">
-              <h2 className="t-h3 c-1 upper">{project.name}</h2>
+              <h2 className="t-h3 c-1">{project.name}</h2>
               <EditButton label="Edit project name" onClick={() => setOpen('project')} />
             </div>
             <div className="st-media st-media--cover">
@@ -554,12 +554,12 @@ function ProjectsTab() {
               <div className="st-people">
                 <Person name={account.username} detail={account.email} tag="Owner" avatar={<AvatarCircle account={account} size={36} />} />
                 {team.map((m) => (
-                  <Person key={m.email} name={m.name} detail={`${m.email}  ·  ${m.role}`} tag="Invited" avatar={<span className="st-avatar st-avatar--blank" style={{ width: 36, height: 36 }} />} />
+                  <Person key={m.email} name={m.name} detail={joinMeta(m.email, m.role)} tag="Invited" avatar={<span className="st-avatar st-avatar--blank" style={{ width: 36, height: 36 }} />} />
                 ))}
               </div>
             </ExpandRow>
             <button type="button" className="btn btn--remove t-btn st-delete" onClick={() => setOpen('delete')}>
-              Delete project
+              Remove project
               <Icon name="trash-14" size={14} tint />
             </button>
           </section>
@@ -572,8 +572,8 @@ function ProjectsTab() {
           {others.length ? (
             <div className="st-rows">
               {others.map(({ w, project: p, index }) => {
-                const goals = w.goals.filter((g) => !g.completedAt && g.due >= TODAY).length;
-                const milestones = w.milestones.filter((m) => m.date >= TODAY).length;
+                const goals = w.goals.filter((g) => !g.completedAt && (!g.due || g.due >= TODAY)).length;
+                const opps = w.events.filter((e) => e.listed && (e.end ?? e.start) >= TODAY).length + w.funds.filter((f) => f.listed && f.deadline >= TODAY).length;
                 return (
                   <div key={`${p.name}-${index}`} className="st-project">
                     <GameThumb project={p} size={[89, 112]} />
@@ -583,7 +583,7 @@ function ProjectsTab() {
                         <p className="st-by">By MC Game Studio</p>
                       </div>
                       <p className="t-body-2 c-2">
-                        {goals} Upcoming {goals === 1 ? 'Goal' : 'Goals'} · {milestones} {milestones === 1 ? 'Milestone' : 'Milestones'}
+                        {joinMeta(`${goals} Upcoming ${goals === 1 ? 'Goal' : 'Goals'}`, `${opps} Upcoming ${opps === 1 ? 'Event or Fund' : 'Events & Funds'}`)}
                       </p>
                     </div>
                     <button
@@ -591,7 +591,7 @@ function ProjectsTab() {
                       className="btn btn--primary t-btn st-small-btn"
                       onClick={toGames}
                     >
-                      Switch Projects
+                      Switch Project
                     </button>
                   </div>
                 );
@@ -631,10 +631,10 @@ function ProjectsTab() {
       {open === 'delete' && project && (
         <StackedConfirm
           tone="danger"
-          title={`Delete ${project.name.toUpperCase()}?`}
-          body="Its goals, milestones, touchpoints and connections will be removed. You can undo this right after."
+          title={`Remove ${project.name}?`}
+          body="Its goals, events, funds, touchpoints and connections will be removed. You can undo this right after."
           cancelLabel="Cancel"
-          confirmLabel="Delete project"
+          confirmLabel="Remove project"
           onCancel={close}
           onConfirm={() => {
             // Another game takes its place; with none left, the account goes back to a brand-new game.
@@ -652,7 +652,7 @@ function ProjectsTab() {
 
 const NOTIFY_ROWS = [
   { key: 'goals', title: 'Goal updates', detail: 'When a goal falls behind or is reached.' },
-  { key: 'milestones', title: 'Milestone reminders', detail: 'A week and a day before each milestone is due.' },
+  { key: 'events', title: 'Event and fund reminders', detail: 'A week and a day before an event starts or a fund closes.' },
   { key: 'touchpoints', title: 'Touchpoint performance', detail: 'When a touchpoint passes a views or wishlist mark.' },
   { key: 'connections', title: 'Connection alerts', detail: 'When an app connects, disconnects or stops syncing.' },
   { key: 'weekly', title: 'Weekly summary email', detail: 'Every Monday: wishlists, members and your top touchpoints.' },

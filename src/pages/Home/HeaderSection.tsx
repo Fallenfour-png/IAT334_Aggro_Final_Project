@@ -6,7 +6,8 @@ import { useStore } from '../../state/store';
 import { RANGES, type Touchpoint } from '../../state/types';
 import { MenuOption, Popover } from '../../components/ui/Menu';
 import { GameCover } from '../../components/ui/GameCover';
-import { THUMB_ICON } from './Cards';
+import { LinkButton, THUMB_ICON } from './Cards';
+import { SEP } from '../../lib/meta';
 
 export function inRange(t: Touchpoint, rangeDays: number): boolean {
   return daysBetween(t.date, TODAY) <= rangeDays;
@@ -14,7 +15,7 @@ export function inRange(t: Touchpoint, rangeDays: number): boolean {
 
 /**
  * Figma Home (3726:60269) "Project Header": game cover, title + edit, campaign line and
- * progress, then Top Performer with "Add Touchpoint +" and "Switch Project" (→ Games screen).
+ * progress, then Top Performer with the "View touchpoints →" link (→ Connect) and "Switch Project" (→ Games screen).
  */
 export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touchpoint) => void }) {
   const { state } = useStore();
@@ -39,8 +40,8 @@ export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touc
         </div>
         <div className="campaign-progress">
           <div className="campaign-progress__labels t-body c-1">
-            <span>{`Campaign  ·  Day ${Math.min(day, total)} of ${total}`}</span>
-            <span>{`Launch  •  ${formatShort(project.launch)}`}</span>
+            <span>{`Campaign${SEP}Day ${Math.min(day, total)} of ${total}`}</span>
+            <span>{`Launch${SEP}${formatShort(project.launch)}`}</span>
           </div>
           <div className="bar bar--strong">
             <div className="bar__fill" style={{ width: `${pct}%` }} />
@@ -50,9 +51,7 @@ export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touc
       <div className="header-side">
         <TopPerformer onOpen={onOpenTouchpoint} />
         <div className="header-side__actions">
-          <button type="button" className="btn btn--primary t-btn" onClick={() => navigate('/connect')}>
-            {'Add Touchpoint + '}
-          </button>
+          <LinkButton label="View touchpoints" onClick={() => navigate('/connect')} />
           <button type="button" className="btn btn--cancel t-btn switch-btn" onClick={() => navigate('/games')}>
             Switch Project
             <Icon name="switch-18" size={18} tint />
@@ -81,7 +80,7 @@ function TopPerformer({ onOpen }: { onOpen: (t: Touchpoint) => void }) {
       onKeyDown={(e) => top && (e.key === 'Enter' || e.key === ' ') && onOpen(top)}
     >
       <div className="top-performer__head">
-        <p className="t-banner c-2 pre">{`TOP PERFORMER  •  ${state.range.toUpperCase()}`}</p>
+        <p className="t-banner c-2 pre">{`TOP PERFORMER${SEP}${state.range.toUpperCase()}`}</p>
         <button
           type="button"
           className="track-link t-btn"
@@ -91,7 +90,7 @@ function TopPerformer({ onOpen }: { onOpen: (t: Touchpoint) => void }) {
           }}
         >
           Track
-          <Icon name="arrow-right-accent" size={14} />
+          <Icon name="arrow-right-accent" size={14} tint />
         </button>
       </div>
       {top ? (
@@ -105,7 +104,7 @@ function TopPerformer({ onOpen }: { onOpen: (t: Touchpoint) => void }) {
               </div>
             )}
             <div className="post__meta">
-              <p className="t-sub2 c-2 pre">{`${top.kind.toUpperCase()}  •  ${top.platform.toUpperCase()}`}</p>
+              <p className="t-sub2 c-2 pre">{`${top.kind.toUpperCase()}${SEP}${top.platform.toUpperCase()}`}</p>
               <p className="t-btn-bold c-1 ellipsis">{top.title}</p>
             </div>
           </div>
@@ -136,10 +135,10 @@ export function DashboardRange() {
         <Popover
           menuClassName="menu menu--list range-menu"
           trigger={({ open, toggle }) => (
-            <button type="button" className="range-btn" aria-expanded={open} onClick={toggle}>
-              <Icon name="calendar" size={16} tint />
-              <span className="t-btn nowrap">{state.range}</span>
-              <Icon name="chevron-down" size={16} tint />
+            <button type="button" className="btn btn--outline date-filter" aria-expanded={open} onClick={toggle}>
+              <Icon name="calendar-16" size={16} tint />
+              <span className="t-btn">{state.range}</span>
+              <Icon name="filter-chevron" size={18} tint />
             </button>
           )}
         >

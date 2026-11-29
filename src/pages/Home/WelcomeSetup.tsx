@@ -6,12 +6,13 @@ import { newId, useStore } from '../../state/store';
 import { withTestData } from '../../state/testData';
 import type { AppState, Project } from '../../state/types';
 import '../Games/games.css';
+import { SEP } from '../../lib/meta';
 
 const seenProgress = new WeakMap<Project, { connect: boolean; goal: boolean }>();
 
 /** Bell notification for the first data arriving. */
 function notifyReady(s: AppState): AppState {
-  const n = { id: newId('n'), title: `${s.project?.name ?? 'Your game'} is set up: your first week of data is in`, meta: 'Dashboard  •  Just now', icon: 'News' as const, unread: true };
+  const n = { id: newId('n'), title: `${s.project?.name ?? 'Your game'} is set up: your first week of data is in`, meta: `Dashboard${SEP}Just now`, icon: 'News' as const, unread: true };
   return { ...s, notifications: [n, ...s.notifications] };
 }
 

@@ -1,11 +1,12 @@
-import { daysFromToday, parseDate, TODAY } from '../../lib/dates';
-import { goalCurrent, goalStatus } from '../../state/selectors';
-import type { AppState, GoalStatus, GoalType, MilestoneGoal } from '../../state/types';
+import { daysFromToday, MONTHS_LONG, parseDate } from '../../lib/dates';
+import { goalCurrent, goalSortDate, goalStatus } from '../../state/selectors';
+import type { AppState, Goal, GoalStatus } from '../../state/types';
+import { SEP } from '../../lib/meta';
 
-export type CalKind = 'milestone' | 'goal' | 'event' | 'fund';
+/** Figma Planner v5 legend: Goals, Events, Funds (milestones are no longer on Plan). */
+export type CalKind = 'goal' | 'event' | 'fund';
 
 export const CAL_KINDS: { kind: CalKind; label: string; color: string }[] = [
-  { kind: 'milestone', label: 'Milestones', color: '#fff200' },
   { kind: 'goal', label: 'Goals', color: '#54d1ff' },
   { kind: 'event', label: 'Events', color: '#fb8200' },
   { kind: 'fund', label: 'Funds', color: '#1e8e5a' },
@@ -17,7 +18,7 @@ export interface CalItem {
   date: string;
   kind: CalKind;
   label: string;
-  /** Second line in the day preview, e.g. "Deliverable • Event". */
+  /** Second line, e.g. "Online   Aug 12–19". */
   sub: string;
   refId: string;
 }
@@ -33,7 +34,7 @@ export function shortRange(start: string, end?: string): string {
   return a.getUTCMonth() === b.getUTCMonth() ? `${head}–${b.getUTCDate()}` : `${head}–${MON3[b.getUTCMonth()]} ${b.getUTCDate()}`;
 }
 
-const ORDER: Record<CalKind, number> = { milestone: 0, goal: 1, event: 2, fund: 3 };
+const ORDER: Record<CalKind, number> = { goal: 0, event: 1, fund: 2 };
 
 function titleCase(s: string): string {
   return s.replace(/\b([a-z])/g, (c) => c.toUpperCase());
@@ -42,9 +43,9 @@ function titleCase(s: string): string {
 /** Everything that shows on the Plan calendar, driven by the live data. */
 export function calendarItems(state: AppState): CalItem[] {
   const items: CalItem[] = [
-    ...state.milestones.map((m) => ({ date: m.date, kind: 'milestone' as const, label: m.title, sub: `${m.type}  •  ${m.channel}`, refId: m.id })),
+    // Goals without a due date (optional in v5) don't go on the calendar.
     ...state.goals
-      .filter((g) => !g.completedAt)
+      .filter((g): g is Goal & { due: string } => !g.completedAt && !!g.due)
       .map((g) => ({
         date: g.due,
         kind: 'goal' as const,
@@ -54,18 +55,17 @@ export function calendarItems(state: AppState): CalItem[] {
       })),
     ...state.events
       .filter((e) => e.saved)
-      .map((e) => ({ date: e.start, kind: 'event' as const, label: e.name, sub: `${e.where}  •  ${shortRange(e.start, e.end)}`, refId: e.id })),
-    // Every fund in "Upcoming Funds" shows on the calendar.
+      .map((e) => ({ date: e.start, kind: 'event' as const, label: e.name, sub: `${e.where}${SEP}${shortRange(e.start, e.end)}`, refId: e.id })),
+    // Every fund in Plan's "Funds" list shows on the calendar.
     ...state.funds
       .filter((f) => f.listed || f.saved)
-      .map((f) => ({ date: f.deadline, kind: 'fund' as const, label: titleCase(f.name), sub: `${f.org}  •  ${dueLabel(f.deadline, 'Due')}`, refId: f.id })),
+      .map((f) => ({ date: f.deadline, kind: 'fund' as const, label: titleCase(f.name), sub: `${f.org}${SEP}${dueLabel(f.deadline, 'Due')}`, refId: f.id })),
   ];
   return items.sort((a, b) => a.date.localeCompare(b.date) || ORDER[a.kind] - ORDER[b.kind]);
 }
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THUR', 'FRI', 'SAT'];
 const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** "WED, AUG 12" */
@@ -87,7 +87,7 @@ export function mediumDate(iso: string): string {
   return `${MONTHS_LONG[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-/** "Aug 12 - 19, 2026" / "Aug 29 - Sep 1, 2026" / "Sep 18, 2026" */
+/** "Aug 12–19, 2026" / "Aug 29 – Sep 1, 2026" / "Sep 18, 2026" (same format as the Home rows) */
 export function dateRange(start: string, end?: string): string {
   if (!end) return mediumDate(start);
   const a = parseDate(start);
@@ -95,8 +95,8 @@ export function dateRange(start: string, end?: string): string {
   const am = MONTHS_LONG[a.getUTCMonth()].slice(0, 3);
   const bm = MONTHS_LONG[b.getUTCMonth()].slice(0, 3);
   return a.getUTCMonth() === b.getUTCMonth()
-    ? `${am} ${a.getUTCDate()} - ${b.getUTCDate()}, ${b.getUTCFullYear()}`
-    : `${am} ${a.getUTCDate()} - ${bm} ${b.getUTCDate()}, ${b.getUTCFullYear()}`;
+    ? `${am} ${a.getUTCDate()}–${b.getUTCDate()}, ${b.getUTCFullYear()}`
+    : `${am} ${a.getUTCDate()} – ${bm} ${b.getUTCDate()}, ${b.getUTCFullYear()}`;
 }
 
 export type Urgency = 'soon' | 'near' | 'later' | 'past';
@@ -116,42 +116,30 @@ export function dueLabel(iso: string, verb: 'Due' | 'Starts'): string {
   return `${verb} in ${d} day${d === 1 ? '' : 's'}`;
 }
 
-/** 42 cells (6 weeks) starting on the Sunday before the 1st. */
-export function monthCells(year: number, month: number): { iso: string; inMonth: boolean }[] {
-  const first = new Date(Date.UTC(year, month, 1));
-  const start = new Date(first);
-  start.setUTCDate(1 - first.getUTCDay());
-  return Array.from({ length: 42 }, (_, i) => {
-    const d = new Date(start);
-    d.setUTCDate(start.getUTCDate() + i);
-    return { iso: d.toISOString().slice(0, 10), inMonth: d.getUTCMonth() === month };
-  });
+export interface NextUp {
+  kind: 'event' | 'fund';
+  id: string;
+  name: string;
+  date: string;
 }
 
-export const METRIC_LABEL: Record<GoalType, string> = {
-  'Steam wishlists': 'Steam Wishlist',
-  'Discord members': 'Discord Members',
-  'Patreon members': 'Patreon Members',
-  'Press features': 'Press Features',
-  'Short-form videos': 'Short-form Videos',
-  'Newsletter subscribers': 'Newsletter Subs',
-  Custom: 'Custom',
-};
-
-/** Current value for a milestone's goal metric: live account value, or the matching goal's manual progress. */
-export function metricCurrent(state: AppState, g: MilestoneGoal): number {
-  const goal = state.goals.find((x) => x.type === g.metric);
-  return goalCurrent(state, goal ?? { id: 'tmp', title: '', type: g.metric, current: 0, target: g.target, due: TODAY });
+/** Planner v5 hero "NEXT UP": the nearest listed event (by start) or fund (by deadline) from today on. */
+export function nextUp(state: AppState): NextUp | undefined {
+  const items: NextUp[] = [
+    ...state.events.filter((e) => e.listed).map((e) => ({ kind: 'event' as const, id: e.id, name: e.name, date: e.start })),
+    ...state.funds.filter((f) => f.listed).map((f) => ({ kind: 'fund' as const, id: f.id, name: f.title, date: f.deadline })),
+  ];
+  return items.filter((i) => daysFromToday(i.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))[0];
 }
 
-export function nextMilestone(state: AppState) {
-  return [...state.milestones].filter((m) => daysFromToday(m.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))[0];
+/** Planner v5 hero "GOAL PROGRESS": the 3 nearest goals that aren't completed yet (goals without a date come last). */
+export function progressGoals(state: AppState): Goal[] {
+  return state.goals
+    .filter((g) => goalStatus(state, g) !== 'Completed')
+    .sort((a, b) => goalSortDate(state, a).localeCompare(goalSortDate(state, b)))
+    .slice(0, 3);
 }
 
-/** Same rules as Home's Goals card (Completed / Behind / On track), using the milestone's target and date. */
-export function milestoneGoalStatus(state: AppState, g: MilestoneGoal, due: string): GoalStatus {
-  return goalStatus(state, { id: 'ms-goal', title: '', type: g.metric, current: metricCurrent(state, g), target: g.target, due });
-}
 
 /** Bar fill modifier matching Home: green when completed, orange when behind, purple otherwise. */
 export function barTone(status: GoalStatus): string {

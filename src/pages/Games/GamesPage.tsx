@@ -13,6 +13,7 @@ import { StackedConfirm } from '../../components/ui/Dialog';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { withoutGame } from '../../state/games';
 import './games.css';
+import { SEP } from '../../lib/meta';
 
 const OWNERSHIP = ['Owned by Me', 'Shared with Me', 'All games'] as const;
 
@@ -58,7 +59,7 @@ export function GamesPage() {
 
   const links = [
     { label: 'Dashboard', to: '/' },
-    { label: 'Planning', to: '/plan' },
+    { label: 'Planner', to: '/plan' },
     { label: 'Analytics', to: '/analytics' },
     { label: 'Connections', to: '/connect' },
   ];
@@ -99,9 +100,9 @@ export function GamesPage() {
             <Popover
               menuClassName="menu menu--list games-owner-menu"
               trigger={({ open, toggle }) => (
-                <button type="button" className="owner-btn" aria-expanded={open} onClick={toggle}>
-                  <span className="t-body c-2">{owner}</span>
-                  <Icon name="expand-more" size={24} />
+                <button type="button" className="btn btn--outline date-filter" aria-expanded={open} onClick={toggle}>
+                  <span className="t-btn">{owner}</span>
+                  <Icon name="filter-chevron" size={18} tint />
                 </button>
               )}
             >
@@ -136,7 +137,7 @@ export function GamesPage() {
                     <GameThumb project={project} size={[91, 90]} />
                     <span className="game-card__title">
                       <span className="game-card__name">{project.name}</span>
-                      <span className="t-body pre game-card__launch">{`Launch  •  ${formatShort(project.launch)}`}</span>
+                      <span className="t-body pre game-card__launch">{`Launch${SEP}${formatShort(project.launch)}`}</span>
                     </span>
                   </button>
                   <div className="game-card__links">
@@ -156,7 +157,7 @@ export function GamesPage() {
                 <span className="add-game__sub c-3">Create a dashboard for a new game here</span>
                 <span className="btn btn--link t-btn">
                   New Game
-                  <Icon name="arrow-right-18" size={18} />
+                  <Icon name="arrow-right-18" size={18} tint />
                 </span>
               </span>
             </button>
@@ -171,7 +172,7 @@ export function GamesPage() {
             setContextMenu(null);
           }}>
             <Icon name="delete-outline" size={20} tint />
-            Delete project
+            Remove project
           </button>
         </div>
       )}
@@ -179,10 +180,10 @@ export function GamesPage() {
         <div className="games-delete-confirm">
         <StackedConfirm
           tone="danger"
-          title={`Delete ${deleting.name}?`}
-          body="Its goals, milestones, touchpoints and connections will be removed."
+          title={`Remove ${deleting.name}?`}
+          body="Its goals, events, funds, touchpoints and connections will be removed."
           cancelLabel="Cancel"
-          confirmLabel="Delete project"
+          confirmLabel="Remove project"
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             update((s) => {

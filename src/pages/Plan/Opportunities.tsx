@@ -1,28 +1,20 @@
 import { useState } from 'react';
 import { daysFromToday, dayOfMonth, monthTag } from '../../lib/dates';
 import { Icon } from '../../lib/icons';
-import { EVENTS, FUNDS } from '../../state/seeds';
+import { DUE_DAYS } from '../../state/selectors';
 import { useStore } from '../../state/store';
-import type { EventItem, Fund } from '../../state/types';
+import { DUE_WINDOWS, type DueWindow, type EventItem, type Fund } from '../../state/types';
 import { CloseButton, Dialog, FieldLabel, StackedConfirm, TextField } from '../../components/ui/Dialog';
 import { FilterButton, FilterChips, MenuOption, Popover } from '../../components/ui/Menu';
 import { dateRange, dueLabel, longDate, mediumDate, urgency } from './planData';
+import { joinMeta, SEP } from '../../lib/meta';
+import { DateColumn, DateFilter, useCompactFilters } from '../Home/Cards';
 
 export type Opp = { kind: 'fund'; id: string } | { kind: 'event'; id: string };
 
-type OppRow = { id: string; date: string; title: string; sub: string; group: string };
+type OppRow = { id: string; date: string; end?: string; title: string; sub: string; group: string };
 
-const DATE_WINDOWS = ['Any time', 'Next 7 days', 'Next 14 days', 'Next 28 days', 'Next 3 months'] as const;
-type DateWindow = (typeof DATE_WINDOWS)[number];
-const WINDOW_DAYS: Record<DateWindow, number> = {
-  'Any time': Number.POSITIVE_INFINITY,
-  'Next 7 days': 7,
-  'Next 14 days': 14,
-  'Next 28 days': 28,
-  'Next 3 months': 92,
-};
-
-/** Figma "Upcoming Funds" / "Upcoming Events": compact card with Filter + Add and date-tile rows. */
+/** Plan "Funds" / "Events" (Figma "Upcoming Funds" / "Upcoming Events"): Filter + date filter (same as Home) + Add, then a scrolling list of date-tile rows. */
 function OppListCard({
   title,
   rows,
@@ -44,16 +36,19 @@ function OppListCard({
   onOpen: (id: string) => void;
   onFind: () => void;
 }) {
+  const { state } = useStore();
   const [group, setGroup] = useState<string>(allLabel);
-  const [when, setWhen] = useState<DateWindow>('Any time');
+  const [due, setDue] = useState<DueWindow>(state.due);
+  const compact = useCompactFilters();
+  const dateOn = compact && due !== state.due;
   const groups = [allLabel, ...[...new Set(rows.map((r) => r.group))].sort()];
-  const shown = rows
-    .filter((r) => group === allLabel || r.group === group)
-    .filter((r) => when === 'Any time' || (daysFromToday(r.date) >= 0 && daysFromToday(r.date) <= WINDOW_DAYS[when]));
-  const count = (group !== allLabel ? 1 : 0) + (when !== 'Any time' ? 1 : 0);
+  // "Upcoming": hide what has passed (an event counts until its last day), then apply the date window.
+  const upcoming = rows.filter((r) => daysFromToday(r.end ?? r.date) >= 0);
+  const shown = upcoming.filter((r) => group === allLabel || r.group === group).filter((r) => daysFromToday(r.date) <= DUE_DAYS[due]);
+  const count = (group !== allLabel ? 1 : 0) + (dateOn ? 1 : 0);
   const clear = () => {
     setGroup(allLabel);
-    setWhen('Any time');
+    if (compact) setDue(state.due);
   };
 
   return (
@@ -61,26 +56,22 @@ function OppListCard({
       <div className="card-header">
         <h2 className="t-h3 c-1">{title}</h2>
         <div className="card-actions">
+          {!compact && <DateFilter value={due} options={DUE_WINDOWS} onChange={setDue} />}
           <Popover
             menuClassName="menu menu--filter filter-menu"
-            menuStyle={{ width: 440 }}
+            menuStyle={{ width: compact ? 440 : 240 }}
             trigger={({ open, toggle }) => <FilterButton open={open} onClick={toggle} count={count} />}
           >
             {() => (
               <>
                 <div className="menu-columns">
                   <div className="menu-column">
-                    <p className="t-banner menu-heading">DATE</p>
-                    {DATE_WINDOWS.map((o) => (
-                      <MenuOption key={o} label={o} selected={when === o} onSelect={() => setWhen(o)} />
-                    ))}
-                  </div>
-                  <div className="menu-column">
                     <p className="t-banner menu-heading">{groupLabel}</p>
                     {groups.map((o) => (
                       <MenuOption key={o} label={o} selected={group === o} onSelect={() => setGroup(o)} />
                     ))}
                   </div>
+                  {compact && <DateColumn value={due} options={DUE_WINDOWS} onChange={setDue} />}
                 </div>
                 <div className="menu-footer">
                   <button type="button" className="t-btn c-accent" onClick={clear}>
@@ -99,25 +90,30 @@ function OppListCard({
 
       <FilterChips
         chips={[
-          ...(when !== 'Any time' ? [{ label: when, onRemove: () => setWhen('Any time') }] : []),
           ...(group !== allLabel ? [{ label: group, onRemove: () => setGroup(allLabel) }] : []),
+          ...(dateOn ? [{ label: due, onRemove: () => setDue(state.due) }] : []),
         ]}
         onClear={clear}
       />
 
       {shown.length === 0 ? (
         <div className="empty-state opp-list-empty">
-          <p className="t-h4 c-1">{rows.length ? 'Nothing matches this filter' : emptyTitle}</p>
-          <p className="t-body-2 c-2">{rows.length ? 'Try another option or clear the filter.' : emptyLine}</p>
-          {rows.length ? (
+          <div className="empty-state__icon">
+            <Icon name={upcoming.length ? 'search-16' : 'empty-calendar-24'} size={24} />
+          </div>
+          <p className="t-h4 c-1">{upcoming.length ? 'Nothing matches this filter' : emptyTitle}</p>
+          <p className="t-body-2 c-2">
+            {upcoming.length ? (group !== allLabel ? 'Try another option or clear the filter.' : `Nothing in the ${due.toLowerCase()}.`) : emptyLine}
+          </p>
+          {upcoming.length && group !== allLabel ? (
             <button type="button" className="btn btn--link t-btn" onClick={clear}>
               Clear filter
-              <Icon name="arrow-right-18" size={18} />
+              <Icon name="arrow-right-18" size={18} tint />
             </button>
           ) : (
             <button type="button" className="btn btn--link t-btn" onClick={onFind}>
               {findLabel}
-              <Icon name="arrow-right-18" size={18} />
+              <Icon name="arrow-right-18" size={18} tint />
             </button>
           )}
         </div>
@@ -125,7 +121,7 @@ function OppListCard({
         <div className="opp-list">
           {shown.map((r) => {
             const days = daysFromToday(r.date);
-            const soon = days >= 0 && days <= 7;
+            const soon = days <= 7;
             return (
               <button type="button" key={r.id} className="milestone-row opp-row" onClick={() => onOpen(r.id)}>
                 <div className={`date-tile ${soon ? 'date-tile--soon' : ''}`}>
@@ -133,10 +129,10 @@ function OppListCard({
                   <span className="t-h4">{dayOfMonth(r.date)}</span>
                 </div>
                 <div className="milestone-row__body">
-                  <p className="t-body c-1">{r.title}</p>
+                  <p className="t-body c-1 opp-row__title">{r.title}</p>
                   <p className="t-body-2 c-2">{r.sub}</p>
                 </div>
-                <p className={`t-body-2 nowrap ${soon ? 'c-warning' : 'c-1'}`}>{days === 0 ? 'Today' : days < 0 ? `${-days}d ago` : `in ${days}d`}</p>
+                <p className={`t-body-2 nowrap ${soon ? 'c-warning' : 'c-1'}`}>{days === 0 ? 'Today' : days < 0 ? 'Now' : `in ${days}d`}</p>
                 <Icon name="chev-right" size={20} tint className="row-chev" />
               </button>
             );
@@ -152,10 +148,10 @@ export function FundsSection({ onOpen, onFind }: { onOpen: (o: Opp) => void; onF
   const rows = state.funds
     .filter((f) => f.listed)
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
-    .map((f) => ({ id: f.id, date: f.deadline, title: f.title, sub: `${f.org}  •  ${f.amount.replace(/ per project$/, '').replace(/ for B\.C\. studios$/, '')}`, group: f.org }));
+    .map((f) => ({ id: f.id, date: f.deadline, title: f.title, sub: `${f.org}${SEP}${f.amount.replace(/ per project$/, '').replace(/ for B\.C\. studios$/, '')}`, group: f.org }));
   return (
     <OppListCard
-      title="Upcoming Funds"
+      title="Funds"
       rows={rows}
       groupLabel="ORGANIZER"
       allLabel="All organizers"
@@ -173,10 +169,10 @@ export function EventsSection({ onOpen, onFind }: { onOpen: (o: Opp) => void; on
   const rows = state.events
     .filter((e) => e.listed)
     .sort((a, b) => a.start.localeCompare(b.start))
-    .map((e) => ({ id: e.id, date: e.start, title: e.name, sub: `${e.where}  •  ${e.line1}`, group: e.where }));
+    .map((e) => ({ id: e.id, date: e.start, end: e.end, title: e.name, sub: `${e.where}${SEP}${e.line1}`, group: e.where }));
   return (
     <OppListCard
-      title="Upcoming Events"
+      title="Events"
       rows={rows}
       groupLabel="LOCATION"
       allLabel="All locations"
@@ -201,7 +197,19 @@ function DetailRow({ icon, label, value }: { icon: string; label: string; value:
   );
 }
 
-export function OppDetailsDialog({ opp, onClose }: { opp: Opp; onClose: () => void }) {
+/**
+ * Figma v5 Event/Fund details. The v5 "Schedule" button is "View more events / funds":
+ * it closes these details and opens the event or fund searcher (`onViewMore`).
+ */
+export function OppDetailsDialog({
+  opp,
+  onClose,
+  onViewMore,
+}: {
+  opp: Opp;
+  onClose: () => void;
+  onViewMore?: (kind: Opp['kind']) => void;
+}) {
   const { state, setFund, setEvent } = useStore();
   const [confirm, setConfirm] = useState(false);
   const fund: Fund | undefined = opp.kind === 'fund' ? state.funds.find((f) => f.id === opp.id) : undefined;
@@ -210,10 +218,6 @@ export function OppDetailsDialog({ opp, onClose }: { opp: Opp; onClose: () => vo
 
   const date = fund ? fund.deadline : event!.start;
   const listed = fund ? fund.listed : event!.listed;
-  // Saved data from before links existed falls back to the catalog's link.
-  const officialUrl = fund ? fund.url ?? FUNDS.find((f) => f.id === fund.id)?.url : event!.url ?? EVENTS.find((e) => e.id === event!.id)?.url;
-  const seeMoreUrl =
-    officialUrl ?? `https://www.google.com/search?q=${encodeURIComponent(fund ? `${fund.org} ${fund.title}` : event!.name)}`;
   const u = urgency(date);
 
   return (
@@ -230,7 +234,7 @@ export function OppDetailsDialog({ opp, onClose }: { opp: Opp; onClose: () => vo
           <span className="details-date__d">{dayOfMonth(date)}</span>
         </div>
         <div>
-          <p className="details-eyebrow">{fund ? `${fund.org} · Fund` : `Event · ${event!.kind}`}</p>
+          <p className="details-eyebrow">{fund ? `${fund.org}${SEP}Fund` : `Event${SEP}${event!.where}`}</p>
           <p className="details-title">{fund ? fund.title : event!.name}</p>
         </div>
       </div>
@@ -272,7 +276,7 @@ export function OppDetailsDialog({ opp, onClose }: { opp: Opp; onClose: () => vo
         ) : (
           <button
             type="button"
-            className="btn btn--primary t-btn details-add"
+            className="btn btn--primary t-btn"
             onClick={() =>
               fund ? setFund(fund.id, { listed: true, saved: true }, 'Fund added') : setEvent(event!.id, { listed: true, saved: true }, 'Event added')
             }
@@ -283,23 +287,25 @@ export function OppDetailsDialog({ opp, onClose }: { opp: Opp; onClose: () => vo
             </svg>
           </button>
         )}
-        <a
-          className="see-more"
-          href={seeMoreUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={officialUrl ? `Open ${new URL(officialUrl).hostname}` : 'Search the web'}
-        >
-          See more
-          <Icon name="d-external" size={18} />
-        </a>
+        {onViewMore && (
+          <button
+            type="button"
+            className="btn btn--primary t-btn"
+            onClick={() => {
+              onClose();
+              onViewMore(opp.kind);
+            }}
+          >
+            {fund ? 'View more funds' : 'View more events'}
+          </button>
+        )}
       </div>
 
       {confirm && (
         <StackedConfirm
           tone="danger"
           title={fund ? 'Remove this fund?' : 'Remove this event?'}
-          body={fund ? 'This will be removed from Upcoming Funds and the Plan calendar.' : 'This will be removed from Upcoming Events and the Plan calendar.'}
+          body={fund ? 'This will be removed from Funds and the Planner calendar.' : 'This will be removed from Events and the Planner calendar.'}
           cancelLabel="Cancel"
           confirmLabel={fund ? 'Delete fund' : 'Delete event'}
           onCancel={() => setConfirm(false)}
@@ -314,71 +320,103 @@ export function OppDetailsDialog({ opp, onClose }: { opp: Opp; onClose: () => vo
   );
 }
 
-/* ---------------- Find funds / events ---------------- */
+/* ---------------- Find events & funds ---------------- */
 
-/** `date`: opened from a calendar day's Add menu, so the list starts on that day. */
-export function FindDialog({ kind, date, onClose }: { kind: 'fund' | 'event'; date?: string; onClose: () => void }) {
+const FIND_TYPES = [
+  { kind: 'all', label: 'All' },
+  { kind: 'event', label: 'Events' },
+  { kind: 'fund', label: 'Funds' },
+] as const;
+type FindKind = (typeof FIND_TYPES)[number]['kind'];
+
+const FIND_TITLE: Record<FindKind, string> = { all: 'Find Events & Funds', event: 'Find Events', fund: 'Find Funds' };
+const FIND_SUBTITLE: Record<FindKind, string> = {
+  all: 'Search events to show your game at and funds you can apply to',
+  event: 'Search for more events happening',
+  fund: 'Explore more funds for your project',
+};
+const FIND_NOUN: Record<FindKind, string> = { all: 'events or funds', event: 'events', fund: 'funds' };
+
+/**
+ * One searcher for events and funds, with an All / Events / Funds switch and a date filter.
+ * `kind` picks the starting type (Home opens it on All). `date`: opened from a calendar day, so it lists that day.
+ */
+export function FindDialog({
+  kind = 'all',
+  date,
+  onClose,
+}: {
+  kind?: FindKind;
+  date?: string;
+  onClose: () => void;
+}) {
   const { state, setFund, setEvent } = useStore();
+  const [type, setType] = useState<FindKind>(kind);
+  const [when, setWhen] = useState<DueWindow>('All time');
   const [q, setQ] = useState('');
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Opp | null>(null);
   const query = q.trim().toLowerCase();
 
-  type Row = { id: string; title: string; meta: string; date: string; end?: string; added: boolean; recommended: boolean; text: string };
-  const all: Row[] = (
-    kind === 'fund'
-      ? state.funds.map((f) => ({
-          id: f.id,
-          title: f.title,
-          meta: `${f.org === 'DIGIBC' ? 'DigiBC' : f.org}  •  Deadline ${mediumDate(f.deadline)}`,
-          date: f.deadline,
-          added: f.listed,
-          recommended: false,
-          text: `${f.title} ${f.name} ${f.org} ${f.who} ${f.amount}`,
-        }))
-      : state.events.map((e) => ({
-          id: e.id,
-          title: e.name,
-          meta: `${e.where}  •  ${dateRange(e.start, e.end)}`,
-          date: e.start,
-          end: e.end,
-          added: e.listed,
-          recommended: !!e.recommended,
-          text: `${e.name} ${e.where} ${e.line1} ${e.audience}`,
-        }))
-  ).sort((a, b) => a.date.localeCompare(b.date));
+  type Row = Opp & { title: string; meta: string; date: string; end?: string; added: boolean; recommended: boolean; text: string };
+  const events: Row[] = state.events.map((e) => ({
+    kind: 'event',
+    id: e.id,
+    title: e.name,
+    meta: joinMeta(type === 'all' && 'Event', e.where, dateRange(e.start, e.end)),
+    date: e.start,
+    end: e.end,
+    added: e.listed,
+    recommended: !!e.recommended,
+    text: `${e.name} ${e.where} ${e.line1} ${e.audience} event`,
+  }));
+  const funds: Row[] = state.funds.map((f) => ({
+    kind: 'fund',
+    id: f.id,
+    title: f.title,
+    meta: joinMeta(type === 'all' && 'Fund', f.org === 'DIGIBC' ? 'DigiBC' : f.org, `Deadline ${mediumDate(f.deadline)}`),
+    date: f.deadline,
+    added: f.listed,
+    recommended: false,
+    text: `${f.title} ${f.name} ${f.org} ${f.who} ${f.amount} fund`,
+  }));
+  const all = [...(type === 'fund' ? [] : events), ...(type === 'event' ? [] : funds)]
+    .filter((r) => when === 'All time' || (daysFromToday(r.end ?? r.date) >= 0 && daysFromToday(r.date) <= DUE_DAYS[when]))
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   const added = all.filter((r) => r.added);
   // Suggestions: upcoming items not added yet, recommended ones first, nearest date first.
   const suggested = all
     .filter((r) => !r.added && daysFromToday(r.date) >= 0)
     .sort((a, b) => Number(b.recommended) - Number(a.recommended) || a.date.localeCompare(b.date))
-    .slice(0, 4);
+    .slice(0, type === 'all' ? 6 : 4);
   // From a calendar day: what's on that day (events cover start..end).
   const onDay = date ? all.filter((r) => (r.end ? r.date <= date && date <= r.end : r.date === date)) : [];
   // Opened from a day, search only looks within that day.
   const results = query ? (date ? onDay : all).filter((r) => r.text.toLowerCase().includes(query)) : [];
   const dayLabel = date ? longDate(date).replace(/, \d{4}$/, '') : '';
+  const noun = FIND_NOUN[type];
 
-  const add = (id: string) =>
-    kind === 'fund' ? setFund(id, { listed: true, saved: true }, 'Fund added') : setEvent(id, { listed: true, saved: true }, 'Event added');
+  const add = (r: Row) =>
+    r.kind === 'fund' ? setFund(r.id, { listed: true, saved: true }, 'Fund added') : setEvent(r.id, { listed: true, saved: true }, 'Event added');
 
   const row = (r: Row) => (
     <div
-      key={r.id}
+      key={r.kind + r.id}
       className="find-result"
       role="button"
       tabIndex={0}
-      onClick={() => setDetail(r.id)}
+      onClick={() => setDetail({ kind: r.kind, id: r.id } as Opp)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          setDetail(r.id);
+          setDetail({ kind: r.kind, id: r.id } as Opp);
         }
       }}
     >
+      <span className="legend-dot find-result__dot" style={{ background: r.kind === 'event' ? '#fb8200' : '#1e8e5a' }} aria-hidden />
       <div className="find-result__text">
         <p className="t-btn c-1">{r.title}</p>
-        <p className="t-body-2 c-2 pre">{r.meta}</p>
+        <p className="t-body-2 c-2">{r.meta}</p>
       </div>
       {r.added ? (
         <span className="t-btn c-3 find-result__added">Added</span>
@@ -388,7 +426,7 @@ export function FindDialog({ kind, date, onClose }: { kind: 'fund' | 'event'; da
           className="btn btn--outline t-btn"
           onClick={(e) => {
             e.stopPropagation();
-            add(r.id);
+            add(r);
           }}
         >
           {'Add +'}
@@ -398,23 +436,33 @@ export function FindDialog({ kind, date, onClose }: { kind: 'fund' | 'event'; da
     </div>
   );
 
-  const noun = kind === 'fund' ? 'funds' : 'events';
   return (
     <Dialog
-      title={kind === 'fund' ? 'Find Funds' : 'Find Events'}
-      subtitle={
-        date
-          ? `${kind === 'fund' ? 'Funds' : 'Events'} on ${longDate(date)}`
-          : kind === 'fund'
-            ? 'Explore more funds for your project'
-            : 'Search for more events happening'
-      }
+      title={FIND_TITLE[type]}
+      subtitle={date ? `On ${longDate(date)}` : FIND_SUBTITLE[type]}
       // While details are open on top, Esc / outside click should only close the details.
       onClose={detail ? () => {} : onClose}
     >
       <div className="field">
         <FieldLabel>Search</FieldLabel>
-        <TextField value={q} onChange={setQ} placeholder={kind === 'fund' ? 'Search name, organization, who it’s for' : 'Search name, city, type'} />
+        <TextField value={q} onChange={setQ} placeholder="Search name, organization, city" />
+      </div>
+      <div className="find-filters">
+        <div className="segmented" role="radiogroup" aria-label="Show">
+          {FIND_TYPES.map((t) => (
+            <button
+              type="button"
+              key={t.kind}
+              role="radio"
+              aria-checked={type === t.kind}
+              className={`segmented__item t-btn ${type === t.kind ? 'is-active' : ''}`}
+              onClick={() => setType(t.kind)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {!date && <DateFilter value={when} options={DUE_WINDOWS} onChange={setWhen} />}
       </div>
       <div className="find-results">
         {query ? null : date ? (
@@ -428,9 +476,7 @@ export function FindDialog({ kind, date, onClose }: { kind: 'fund' | 'event'; da
               <p className="find-section">ADDED</p>
               {added.map(row)}
               {added.length === 0 && <p className="t-body-2 c-3 find-none">No {noun} added yet.</p>}
-              <p className="t-body-2 c-3 find-none find-none--day">
-                No more {noun} on this day.
-              </p>
+              <p className="t-body-2 c-3 find-none find-none--day">No more {noun} on this day.</p>
             </>
           )
         ) : null}
@@ -449,7 +495,7 @@ export function FindDialog({ kind, date, onClose }: { kind: 'fund' | 'event'; da
           <>
             <p className="find-section">ADDED</p>
             {added.map(row)}
-            {added.length === 0 && <p className="t-body-2 c-3 find-none">No {noun} added yet.</p>}
+            {added.length === 0 && <p className="t-body-2 c-3 find-none">No {noun} added yet{when === 'All time' ? '' : ` in the ${when.toLowerCase()}`}.</p>}
             {suggested.length > 0 && (
               <>
                 <p className="find-section">SUGGESTED</p>
@@ -465,7 +511,17 @@ export function FindDialog({ kind, date, onClose }: { kind: 'fund' | 'event'; da
         </button>
       </div>
 
-      {detail && <OppDetailsDialog opp={{ kind, id: detail }} onClose={() => setDetail(null)} />}
+      {detail && (
+        <OppDetailsDialog
+          opp={detail}
+          onClose={() => setDetail(null)}
+          // Already in the searcher: go back to it, showing that type.
+          onViewMore={(k) => {
+            setDetail(null);
+            setType(k);
+          }}
+        />
+      )}
     </Dialog>
   );
 }

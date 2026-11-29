@@ -5,7 +5,7 @@ import { useStore } from '../../state/store';
 const ITEMS = [
   { to: '/', label: 'Home', icon: 'nav-home', end: true },
   { to: '/analytics', label: 'Analytics', icon: 'nav-analytics' },
-  { to: '/plan', label: 'Plan', icon: 'nav-plan' },
+  { to: '/plan', label: 'Planner', icon: 'nav-plan' },
   { to: '/connect', label: 'Connect', icon: 'nav-connect' },
   { to: '/settings', label: 'Settings', icon: 'nav-settings' },
 ];

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { addDays, monthCells, MONTHS_LONG, parseDate, TODAY } from '../../lib/dates';
 import { Icon } from '../../lib/icons';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { MenuOption } from './Menu';
@@ -113,7 +114,8 @@ export function StackedConfirm({
   );
 }
 
-export function FieldLabel({ children, required }: { children: ReactNode; required?: boolean }) {
+/** `optional`: Figma v5 grey "Optional" after the label (e.g. Goal "Date  Optional"). */
+export function FieldLabel({ children, required, optional }: { children: ReactNode; required?: boolean; optional?: boolean }) {
   return (
     <p className="t-body field-label">
       {children}
@@ -123,6 +125,7 @@ export function FieldLabel({ children, required }: { children: ReactNode; requir
           <span className="req">*</span>
         </>
       )}
+      {optional && <span className="field-optional t-body-2">Optional</span>}
     </p>
   );
 }
@@ -206,43 +209,221 @@ export function NumberField({
   );
 }
 
-export function DateField({ value, onChange, error, label = 'Date' }: { value: string; onChange: (v: string) => void } & FieldFeedback) {
+/** Figma date field (YYYY/MM/DD + calendar icon) that opens the in-app date picker below or above it. */
+export function DateField({
+  value,
+  onChange,
+  error,
+  label = 'Date',
+  optional,
+}: { value: string; onChange: (v: string) => void; optional?: boolean } & FieldFeedback) {
   const errorId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const openPicker = (event: React.MouseEvent | React.KeyboardEvent) => {
-    const input = inputRef.current;
-    if (!input || typeof input.showPicker !== 'function') return;
-    input.focus({ preventScroll: true });
-    try {
-      input.showPicker();
-      // Avoid the label forwarding a second click or the input toggling the picker again.
-      event.preventDefault();
-    } catch {
-      // Keep the native input's default interaction when showPicker is unavailable here.
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback((refocus = true) => {
+    setOpen(false);
+    if (refocus) buttonRef.current?.focus();
+  }, []);
+  const closeOutside = useCallback(() => close(false), [close]);
+  useClickOutside(ref, open, closeOutside);
+
+  const toggle = () => {
+    if (!open) {
+      // Open upward when there isn't room for the picker below the field.
+      const r = buttonRef.current?.getBoundingClientRect();
+      if (r) {
+        const below = window.innerHeight - r.bottom;
+        setUp(below < PICKER_HEIGHT && r.top > below);
+      }
     }
+    setOpen((o) => !o);
   };
 
   return (
     <>
-      <label className={`input date-input t-body ${error ? 'is-error' : ''}`} onClick={openPicker}>
-        <span>{value ? value.replace(/-/g, '/') : <span className="c-2">YYYY/MM/DD</span>}</span>
-        <Icon name="calendar-16" size={16} />
-        <input
-          ref={inputRef}
-          type="date"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') openPicker(event);
+      <div className="popover-anchor date-anchor" ref={ref}>
+        <button
+          type="button"
+          ref={buttonRef}
+          className={`input date-input t-body ${open ? 'is-open' : ''} ${error ? 'is-error' : ''}`}
+          onClick={toggle}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' && !open) {
+              e.preventDefault();
+              toggle();
+            }
           }}
-          aria-label={label}
+          aria-label={value ? `${label}, ${value.replace(/-/g, '/')}` : label}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           aria-invalid={!!error || undefined}
           aria-describedby={typeof error === 'string' ? errorId : undefined}
-        />
-      </label>
+        >
+          <span className={value ? '' : 'c-2'}>{value ? value.replace(/-/g, '/') : 'YYYY/MM/DD'}</span>
+          <Icon name="calendar-16" size={16} />
+        </button>
+        {open && (
+          <DatePicker
+            value={value}
+            label={label}
+            up={up}
+            optional={optional}
+            onPick={(v) => {
+              onChange(v);
+              close();
+            }}
+            onClose={() => close()}
+          />
+        )}
+      </div>
       <FieldError id={errorId} message={typeof error === 'string' ? error : undefined} />
     </>
   );
+}
+
+const PICKER_HEIGHT = 340;
+const PICKER_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const KEY_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
+function shiftMonth(iso: string, delta: number): string {
+  const d = parseDate(iso);
+  const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + delta, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d.getUTCDate(), last));
+  return target.toISOString().slice(0, 10);
+}
+
+/**
+ * In-app month grid in the Plan calendar's style. Arrow keys move the day, Page Up / Page Down change
+ * the month, Enter picks, Escape closes the picker only (not the dialog behind it).
+ */
+function DatePicker({
+  value,
+  label,
+  up,
+  optional,
+  onPick,
+  onClose,
+}: {
+  value: string;
+  label: string;
+  up: boolean;
+  optional?: boolean;
+  onPick: (v: string) => void;
+  onClose: () => void;
+}) {
+  const [focusDay, setFocusDay] = useState(value || TODAY);
+  const [view, setView] = useState(() => {
+    const d = parseDate(value || TODAY);
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
+  });
+  const gridRef = useRef<HTMLDivElement>(null);
+  // Only move DOM focus for keyboard navigation (and on open), not when the month arrows are clicked.
+  const moveFocus = useRef(true);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-iso="${focusDay}"]`)?.focus();
+  }, [focusDay, view]);
+
+  const goTo = (iso: string) => {
+    const d = parseDate(iso);
+    moveFocus.current = true;
+    setFocusDay(iso);
+    setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
+  };
+  const shiftView = (delta: number) => {
+    const d = new Date(Date.UTC(view.year, view.month + delta, 1));
+    setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    const inGrid = (e.target as HTMLElement).dataset.iso !== undefined;
+    if (!inGrid) return;
+    if (e.key in KEY_STEP) {
+      e.preventDefault();
+      goTo(addDays(focusDay, KEY_STEP[e.key]));
+    } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      e.preventDefault();
+      goTo(shiftMonth(focusDay, (e.key === 'PageUp' ? -1 : 1) * (e.shiftKey ? 12 : 1)));
+    }
+  };
+
+  return (
+    <div className={`date-pop ${up ? 'date-pop--up' : ''}`} role="dialog" aria-label={`Choose ${label.toLowerCase()}`} onKeyDown={onKeyDown}>
+      <div className="date-pop__head">
+        <p className="date-pop__title" aria-live="polite">
+          {MONTHS_LONG[view.month]} {view.year}
+        </p>
+        <div className="date-pop__nav">
+          <button type="button" aria-label="Previous month" onClick={() => shiftView(-1)}>
+            <Icon name="chevron-right" size={16} className="flip-x" tint />
+          </button>
+          <button type="button" aria-label="Next month" onClick={() => shiftView(1)}>
+            <Icon name="chevron-right" size={16} tint />
+          </button>
+        </div>
+      </div>
+      <div className="date-pop__weekdays" aria-hidden>
+        {PICKER_WEEKDAYS.map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className="date-pop__grid" ref={gridRef} role="grid">
+        {monthCells(view.year, view.month).map(({ iso, inMonth }) => {
+          const cls = [
+            'date-pop__day',
+            inMonth ? '' : 'is-other',
+            iso === TODAY ? 'is-today' : '',
+            iso === value ? 'is-selected' : '',
+          ].join(' ');
+          return (
+            <button
+              type="button"
+              key={iso}
+              data-iso={iso}
+              className={cls}
+              tabIndex={iso === focusDay ? 0 : -1}
+              aria-pressed={iso === value}
+              aria-current={iso === TODAY ? 'date' : undefined}
+              aria-label={longDayLabel(iso)}
+              onClick={() => onPick(iso)}
+            >
+              {parseDate(iso).getUTCDate()}
+            </button>
+          );
+        })}
+      </div>
+      <div className="date-pop__foot">
+        {optional ? (
+          <button type="button" className="t-btn c-2 date-pop__link" onClick={() => onPick('')}>
+            Clear
+          </button>
+        ) : (
+          <span />
+        )}
+        <button type="button" className="t-btn c-accent date-pop__link" onClick={() => onPick(TODAY)}>
+          Today
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Wednesday, August 12, 2026" for screen readers. */
+function longDayLabel(iso: string): string {
+  const d = parseDate(iso);
+  const wd = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getUTCDay()];
+  return `${wd}, ${MONTHS_LONG[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
 /** Figma dropdown field: value + literal "v" chevron, opens an option list. */

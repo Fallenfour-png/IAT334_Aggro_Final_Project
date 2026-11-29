@@ -6,6 +6,7 @@ import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { useStore } from '../../state/store';
 import type { Touchpoint } from '../../state/types';
 import { CloseButton, DateField, Dialog, FieldLabel, focusFirstInvalid, SelectField, TextField } from '../../components/ui/Dialog';
+import { SEP } from '../../lib/meta';
 
 interface Metric {
   label: string;
@@ -188,8 +189,8 @@ export function TouchpointDialog({ touchpoint, onClose }: { touchpoint: Touchpoi
         <div className="tp-dialog__intro">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div className="tag-row">
-              <span className="tag tp-dialog__tag t-banner pre">{`${t.kind}  •  ${t.platform}`}</span>
-              <span className="t-body-2 c-2 pre">{`Posted ${posted === 'Yesterday' ? 'yesterday' : posted}${d?.handle ? `  •  ${d.handle}` : ''}`}</span>
+              <span className="tag tp-dialog__tag t-banner pre">{`${t.kind}${SEP}${t.platform}`}</span>
+              <span className="t-body-2 c-2 pre">{`Posted ${posted === 'Yesterday' ? 'yesterday' : posted}${d?.handle ? `${SEP}${d.handle}` : ''}`}</span>
             </div>
             <p className="t-h2 c-1">{t.title}</p>
             <p className="t-body-2 c-1">{d?.subtitle ?? t.stats}</p>
@@ -216,7 +217,7 @@ export function TouchpointDialog({ touchpoint, onClose }: { touchpoint: Touchpoi
           <p className="t-h4 c-1">Contributes to goals</p>
           <div className="tag-row">
             {goals.map((c) => (
-              <span key={c.goalId} className="goal-chip t-banner pre">{`${c.goal!.title.replace(/ by launch$/, '')}  ·  +${c.amount}`}</span>
+              <span key={c.goalId} className="goal-chip t-banner pre">{`${c.goal!.title.replace(/ by launch$/, '')}${SEP}+${c.amount}`}</span>
             ))}
           </div>
         </div>

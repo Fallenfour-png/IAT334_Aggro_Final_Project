@@ -138,6 +138,11 @@
 .ov-date b {
   font: 600 16px/1.1 var(--font-head);
 }
+/* Within 7 days: yellow, same as the Home / Plan date tiles */
+.ov-date--soon {
+  background: var(--warning-tint);
+  color: var(--text-1);
+}
 
 .ov-icon {
   width: 44px;
@@ -360,8 +365,9 @@
   grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
   gap: 16px;
 }
+/* Key Metrics: as many 200px+ cards per row as fit, so titles and "4h ago" never clip; auto-fit stretches them to fill the row at 1920. */
 .m-grid--key {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 
 .kpi-card.m-card {
@@ -387,9 +393,10 @@
 
 .m-card__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   margin-top: auto;
 }
 

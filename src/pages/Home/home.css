@@ -468,7 +468,7 @@
   background: var(--positive);
 }
 
-/* Milestone row */
+/* Date-tile row (Home Events & Funds, Plan Funds / Events) */
 .milestone-row {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -743,7 +743,7 @@
   box-shadow: 0 0 0 0.5px var(--border-strong), var(--shadow-card);
 }
 
-/* Goal / Milestone / Touchpoint rows: inset bg + strong border + accent chevron */
+/* Goal / Event & Fund / Touchpoint rows: inset bg + strong border + accent chevron */
 .goal-row:hover,
 .milestone-row:hover,
 .tp-row:hover {
@@ -1221,9 +1221,11 @@
   gap: 8px;
 }
 
-/* Goals and Upcoming Milestones lists: Figma 452px list area, scrolling past that */
-.tp-scroll--goals {
-  height: 452px;
+/* Home Goals and Events & Funds: Figma v5 shows the first 3 / 4 rows, so the list takes its natural height
+   and the footer sits at the bottom of the card (both cards in a row stretch to the same height). */
+.tp-scroll--home {
+  height: auto;
+  flex: 1 1 auto;
 }
 .dash-row .card-header {
   flex-wrap: nowrap;

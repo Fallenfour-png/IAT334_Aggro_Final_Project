@@ -1,19 +1,4 @@
-/* ---------- Page title row ---------- */
-.plan-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.edit-ms-btn {
-  border-radius: 8px;
-  height: 36px;
-  padding: 0 14px;
-  gap: 8px;
-  color: var(--text-2);
-}
-
-/* ---------- Upcoming milestone hero (Figma sizes kept exactly) ---------- */
+/* ---------- Planner v5 hero: Next up + Goal progress (Figma sizes kept exactly) ---------- */
 .hero {
   display: grid;
   grid-template-columns: 35% 1fr;
@@ -157,7 +142,8 @@
 /* Figma "Final Plan Drafting": calendar (801) left, Funds + Events (512) stacked right */
 .plan-grid {
   display: grid;
-  grid-template-columns: minmax(0, 801fr) minmax(0, 512fr);
+  /* Calendar : Funds / Events = 1.5 : 1 at every width */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 20px;
   align-items: stretch;
 }
@@ -172,12 +158,17 @@
   padding: 20px 24px;
   gap: 16px;
 }
+/* Funds / Events lists show at least 3 rows, fill their card (the row is as tall as the calendar) and scroll past that. */
 .opp-list {
+  flex: 1 1 0;
+  min-height: 236px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 236px;
   overflow-y: auto;
+  overflow-x: hidden;
+  margin-right: -8px;
+  padding-right: 8px;
 }
 .opp-row {
   padding: 8px 14px;
@@ -204,6 +195,14 @@
   padding: 16px;
 }
 @media (max-width: 1200px) {
+  /* Stacked under the calendar there's no row height to fill, so the lists scroll after 3 rows. */
+  .opp-list-card {
+    flex: 0 0 auto;
+  }
+  .opp-list {
+    flex: 0 0 auto;
+    max-height: 236px;
+  }
   .plan-grid {
     grid-template-columns: 1fr;
   }
@@ -258,17 +257,10 @@
   gap: 12px;
   text-align: left;
 }
-.day-pop__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
 .day-pop__title {
   font: 600 15px/1.3 var(--font-body, 'DM Sans', sans-serif);
   color: var(--text-1);
 }
-.day-pop__count,
 .day-pop__foot span {
   font-size: 12px;
   color: var(--text-3);
@@ -286,30 +278,25 @@
 }
 .day-pop__item {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 4px 8px 4px 12px;
-  border-left: 3px solid;
-  border-radius: 0 6px 6px 0;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
   text-align: left;
   width: 100%;
 }
 .day-pop__item:hover {
   background: #f7f8fa;
 }
-.day-pop__kind {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--text-2);
+.day-pop__item .legend-dot {
+  flex-shrink: 0;
 }
 .day-pop__label {
-  font-size: 14px;
-  font-weight: 500;
+  font: 400 15px/1.35 var(--font-body);
   color: var(--text-1);
 }
-.day-pop__sub {
-  font-size: 12px;
-  color: var(--text-2);
+.day-pop__item:hover .day-pop__label {
+  color: var(--text-accent);
 }
 .day-pop__foot {
   display: flex;
@@ -579,7 +566,7 @@
   min-height: 300px;
 }
 
-/* ---------- Plan lists (milestones / touchpoints) ---------- */
+/* ---------- Plan lists (Activity Feed) ---------- */
 .plan-list {
   height: 460px;
   overflow-y: auto;
@@ -590,27 +577,13 @@
   gap: 12px;
 }
 
-.milestone-row--plan .date-tile {
-  border: 0;
-}
-.milestone-row--plan .date-tile .t-overview-header {
-  font-size: 11px;
-}
-.milestone-row--plan .date-tile .t-h4 {
-  font-weight: 600;
-}
-
 .expand-head {
   background: #f7f8fa !important;
   border-color: var(--border-strong) !important;
   border-radius: 8px 8px 0 0 !important;
 }
-.expand-head .milestone-row__body .t-body,
 .expand-head .tp-row__text .t-body {
   color: var(--text-accent);
-}
-.expand-head .milestone-row__body .t-body-2 {
-  color: var(--text-1);
 }
 
 .expand-body {
@@ -628,72 +601,6 @@
   letter-spacing: -0.01em;
   color: #2f2f2f;
   padding-top: 21px;
-}
-
-.expand-goals {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.expand-goal {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.expand-goal__body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.expand-goal__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  color: #090909;
-}
-
-.expand-goal__value {
-  font: 400 13px/1.4 var(--font-head);
-  letter-spacing: -0.01em;
-}
-
-.expand-bar {
-  height: 6.652px;
-  border-radius: 14.122px;
-  background: #cdd2d9;
-  position: relative;
-  overflow: hidden;
-}
-.expand-bar span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 14.122px;
-  background: var(--accent);
-}
-
-.expand-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.edit-ms-small {
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--card);
-  padding: 0 14px;
-  gap: 8px;
-  font: 500 14px/normal var(--font-head);
-  color: var(--text-2);
-}
-.edit-ms-small:hover {
-  background: var(--bg);
 }
 
 .tp-expand-head {
@@ -1007,40 +914,24 @@
   align-items: center;
 }
 
-.see-more {
-  height: 46px;
-  border: 1.5px solid #4b3fd1;
-  border-radius: 12px;
-  padding: 0 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 16px/normal var(--font-body);
-  color: #4b3fd1;
-}
-.see-more:hover {
-  background: var(--accent-tint);
-}
-/* Remove matches See more: same height, radius, padding, type and width. */
-/* Remove / Add in the details footer: compact, sized to their text. */
-.details-foot .btn--remove,
-.details-foot .details-add {
-  height: 46px;
-  border-radius: 12px;
-  padding: 0 16px;
-  gap: 6px;
-  font: 600 15px/normal var(--font-body);
-  justify-content: center;
-}
-.details-foot .btn--remove {
-  border-width: 1.5px;
-}
-.details-foot .see-more {
-  min-width: 148px;
-  justify-content: center;
-}
+/* Details footer buttons use the standard Plan button sizes (Remove / Add to calendar / View more). */
 
-/* ---------- Find funds / events ---------- */
+/* ---------- Find events & funds ---------- */
+/* Filter row under Search: All / Events / Funds switch, date filter on the right */
+.find-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+.find-filters .segmented__item {
+  height: 32px;
+  padding: 0 14px;
+}
+.find-result__dot {
+  flex-shrink: 0;
+}
 .find-results {
   display: flex;
   flex-direction: column;
@@ -1112,26 +1003,6 @@
   background: #f7f8fa;
   border-color: var(--accent);
   color: #c9ced6;
-}
-
-/* Edit milestone button (Plan header + expanded row) */
-.edit-ms-btn,
-.edit-ms-small {
-  color: var(--text-2);
-}
-.edit-ms-btn .mi,
-.edit-ms-small .mi {
-  color: var(--text-2);
-}
-.edit-ms-btn:hover,
-.edit-ms-small:hover {
-  background: var(--accent-tint);
-  border-color: var(--accent);
-  color: #5b4fe0;
-}
-.edit-ms-btn:hover .mi,
-.edit-ms-small:hover .mi {
-  color: #5b4fe0;
 }
 
 /* Edit touchpoint icon button (expanded touchpoint row) */
@@ -1367,11 +1238,55 @@
 }
 
 /* Goal progress colors follow status, same as Home's Goals card. */
-.hero-bar span.is-completed,
-.expand-bar span.is-completed {
+.hero-bar span.is-completed {
   background: var(--positive);
 }
-.hero-bar span.is-behind,
-.expand-bar span.is-behind {
+.hero-bar span.is-behind {
   background: var(--warning);
+}
+
+/* Hero goals open Edit Goal */
+button.hero-goal {
+  text-align: left;
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  transition: background-color 120ms ease;
+}
+button.hero-goal:hover {
+  background: #f7f8fa;
+}
+button.hero-goal .hero-bar {
+  display: block;
+}
+button.hero-goal:hover .hero-value__num {
+  color: var(--text-accent);
+}
+.hero-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Planner v5 Goals card: every goal in a scrolling list, same height as the Activity Feed list */
+.tp-scroll--plan-goals {
+  height: 460px;
+}
+
+/* Figma v5 Event/Fund rows (Home Events & Funds, Plan Funds / Events): accent title + chevron on hover */
+.opp-row:hover .opp-row__title {
+  color: var(--text-accent);
+}
+.ef-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ef-row__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }

@@ -435,27 +435,129 @@
   color: var(--negative);
 }
 
-/* Native date input kept invisible behind the Figma-styled field */
+/* Figma v5 "Optional" after a field label */
+.field-optional {
+  margin-left: 8px;
+  color: var(--text-3);
+}
+
+/* Date field: the whole field opens the in-app date picker */
+.date-anchor {
+  width: 100%;
+}
 .date-input {
-  position: relative;
   cursor: pointer;
+  text-align: left;
 }
-.date-input input[type='date'] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
+.date-input:hover {
+  border-color: var(--accent);
 }
-.date-input input[type='date']::-webkit-calendar-picker-indicator {
+
+/* In-app date picker (Plan calendar style: boxed arrows, bordered day squares, greyed other-month days) */
+.date-pop {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  cursor: pointer;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 304px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-modal);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: pop-in 120ms ease;
+}
+.date-pop--up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.date-pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.date-pop__title {
+  font: 600 16px/normal var(--font-head);
+  color: var(--text-1);
+}
+.date-pop__nav {
+  display: flex;
+  gap: 8px;
+}
+.date-pop__nav button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.date-pop__nav button:hover {
+  border-color: var(--accent);
+  background: #f7f8fa;
+  color: var(--text-accent);
+}
+.date-pop__weekdays,
+.date-pop__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.date-pop__weekdays span {
+  text-align: center;
+  font: 500 12px/normal var(--font-body);
+  color: var(--text-2);
+}
+.date-pop__day {
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  font: 500 14px/normal var(--font-body);
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 100ms ease, background-color 100ms ease;
+}
+.date-pop__day:hover {
+  background: #f7f8fa;
+  border-color: var(--accent);
+}
+.date-pop__day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.date-pop__day.is-other {
+  border-color: transparent;
+  background: rgba(139, 129, 176, 0.25);
+  color: rgba(69, 64, 88, 0.55);
+}
+.date-pop__day.is-today {
+  border-color: var(--accent);
+  color: var(--text-accent);
+}
+.date-pop__day.is-selected,
+.date-pop__day.is-selected:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.date-pop__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 4px;
+}
+.date-pop__link:hover {
+  text-decoration: underline;
 }
 
 /* Select dropdown list used inside dialogs */
@@ -590,21 +692,27 @@
   opacity: 1;
 }
 
+/* On/off switch, same look as the Settings tabs: lavender track, purple active item */
 .segmented {
-  background: #f7f8fa;
-  border-radius: 8px;
-  padding: 3px;
+  background: var(--accent-tint);
+  border-radius: 20px;
+  padding: 4px;
   display: flex;
-  gap: 4px;
+  gap: 2px;
 }
 .segmented__item {
-  padding: 6px 12px;
-  border-radius: 6px;
-  color: var(--text-2);
+  padding: 6px 16px;
+  border-radius: 16px;
+  color: var(--text-1);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.segmented__item:hover {
+  background: var(--border-strong);
+  color: #fff;
 }
 .segmented__item.is-active {
-  background: var(--card);
-  color: var(--text-1);
+  background: var(--accent);
+  color: #fff;
 }
 
 .event-option {
