@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../../components/shell/AppLayout';
 import { CloseButton, Dialog, FieldError, focusFirstInvalid } from '../../components/ui/Dialog';
 import { MenuOption, Popover } from '../../components/ui/Menu';
@@ -460,9 +461,47 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
 
 /* ---------------- Page ---------------- */
 
+function SetupReturnCallout({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  const titleId = useId();
+  const bodyId = useId();
+  const [top, setTop] = useState(82);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useLayoutEffect(() => {
+    const position = () => {
+      const home = document.getElementById('sidebar-home')?.getBoundingClientRect();
+      if (home) setTop(home.top + home.height / 2 - 24);
+    };
+    position();
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="setup-return" style={{ top }} role="dialog" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={(event) => {
+      if (event.key === 'Escape') onClose();
+    }}>
+      <CloseButton onClick={onClose} />
+      <p id={titleId} className="t-h4 c-1">You're connected!</p>
+      <p id={bodyId} className="t-body-2 c-2">Head back Home to finish setting up your dashboard.</p>
+      <button type="button" className="btn btn--primary t-btn" onClick={() => navigate('/')}>
+        Back to Home
+      </button>
+    </div>
+  );
+}
+
 export function ConnectPage() {
   const { state, setConnection } = useStore();
   const [open, setOpen] = useState<Open>(null);
+  const [returnDismissed, setReturnDismissed] = useState(false);
+  const showReturn = state.project?.setupDone === false && state.connections.some((c) => c.connected) && !open && !returnDismissed;
   const close = () => setOpen(null);
   const isConnected = (id: ConnectionId) => state.connections.some((c) => c.id === id && c.connected);
 
@@ -509,6 +548,7 @@ export function ConnectPage() {
         />
       </main>
 
+      {showReturn && <SetupReturnCallout onClose={() => setReturnDismissed(true)} />}
       {sso && <SsoWindow app={sso} onCancel={() => cancelSso(sso)} onConnect={() => connectApp(sso)} />}
       {edit && <EditOverlay key={edit.id} app={edit} connecting={open?.kind === 'edit' && open.connecting} onClose={close} />}
     </AppLayout>

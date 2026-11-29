@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../lib/icons';
@@ -25,24 +25,68 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
   const [progress, setProgress] = useState(() => seenProgress.get(project) ?? { connect: connected, goal: hasGoal });
   const [celebrating, setCelebrating] = useState<string[]>([]);
   const [showFinished, setShowFinished] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [playEntrance] = useState(() => !project.welcomeSeen);
+  const [entranceReady, setEntranceReady] = useState(() => !playEntrance);
+  const [mergedBounds, setMergedBounds] = useState<DOMRect | null>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const stepsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!playEntrance) return;
+    update((s) => !s.project || s.project.welcomeSeen ? s : {
+      ...s,
+      project: { ...s.project, welcomeSeen: true },
+    });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setEntranceReady(true), reducedMotion ? 0 : 3400);
+    return () => window.clearTimeout(timer);
+  }, [playEntrance, update]);
+
+  useEffect(() => {
+    if (!mergedBounds) return;
+    const timer = window.setTimeout(() => setShowFinished(true), 500);
+    return () => window.clearTimeout(timer);
+  }, [mergedBounds]);
+
+  useLayoutEffect(() => {
+    const popup = popupRef.current;
+    if (!showFinished || !popup || !mergedBounds || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const target = popup.getBoundingClientRect();
+    const dx = mergedBounds.left + mergedBounds.width / 2 - (target.left + target.width / 2);
+    const dy = mergedBounds.top + mergedBounds.height / 2 - (target.top + target.height / 2);
+    const animations = [popup.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${mergedBounds.width / target.width}, ${mergedBounds.height / target.height})`, backgroundColor: 'var(--accent-tint)', borderColor: 'var(--accent)' },
+      { transform: 'translate(0, 0) scale(1)', backgroundColor: '#fff', borderColor: 'var(--border-strong)' },
+    ], { duration: 600, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })];
+    for (const child of popup.children) {
+      animations.push(child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: 250, fill: 'backwards' }));
+    }
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [showFinished, mergedBounds]);
 
   useEffect(() => {
     const next = { connect: connected, goal: hasGoal };
     const changed = (['connect', 'goal'] as const).filter((key) => next[key] && !progress[key]);
+    if (changed.length && !entranceReady) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       setProgress(next);
       if (changed.length) setCelebrating(reducedMotion ? [] : changed);
       seenProgress.set(project, next);
-    }, changed.length && !reducedMotion ? 450 : 0);
+    }, changed.length && !reducedMotion ? 150 : 0);
     return () => window.clearTimeout(timer);
-  }, [project, connected, hasGoal, progress.connect, progress.goal]);
+  }, [project, connected, hasGoal, progress.connect, progress.goal, entranceReady]);
 
   useEffect(() => {
-    if (!progress.connect || !progress.goal) return;
-    const timer = window.setTimeout(() => setShowFinished(true), 1000);
+    if (!entranceReady || !progress.connect || !progress.goal) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => {
+      if (reducedMotion) setShowFinished(true);
+      else setMerging(true);
+    }, reducedMotion ? 0 : 900);
     return () => window.clearTimeout(timer);
-  }, [progress.connect, progress.goal]);
+  }, [progress.connect, progress.goal, entranceReady]);
   const steps = [
     {
       key: 'connect',
@@ -76,7 +120,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
 
   return (
     <>
-      <section className="welcome">
+      <section className={`welcome${entranceReady ? ' is-revealed' : ''}`}>
         <span className="welcome__tag">{project.name}</span>
         <h1 className="t-h1 c-1">
           Welcome <span className="welcome__wave">👋</span>
@@ -89,9 +133,15 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
         </p>
       </section>
 
-      <div className="welcome-steps">
+      <div ref={stepsRef} className={`welcome-steps${entranceReady ? ' is-revealed' : ''}${merging ? ' is-merging' : ''}${showFinished ? ' is-finished' : ''}`} inert={!entranceReady || merging}>
         {steps.map((s) => (
-          <article key={s.key} className={`card welcome-step ${s.done ? 'is-done' : ''} ${celebrating.includes(s.key) ? 'is-completing' : ''}`}>
+          <article
+            key={s.key}
+            className={`card welcome-step ${s.done ? 'is-done' : ''} ${celebrating.includes(s.key) ? 'is-completing' : ''}`}
+            onAnimationEnd={(event) => {
+              if (s.key === 'goal' && event.animationName === 'welcome-merge' && event.target === event.currentTarget) setMergedBounds(event.currentTarget.getBoundingClientRect());
+            }}
+          >
             <span className="welcome-step__icon">
               <Icon name={s.icon} size={22} />
             </span>
@@ -108,10 +158,19 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
         ))}
       </div>
 
+      {!entranceReady && (
+        <button type="button" className="welcome-skip t-btn" aria-label="Skip welcome animation" onClick={() => {
+          setEntranceReady(true);
+          window.requestAnimationFrame(() => stepsRef.current?.querySelector('button')?.focus());
+        }}>
+          Skip
+        </button>
+      )}
+
       {complete === 3 && showFinished &&
         createPortal(
-          <div className="scrim">
-            <div className="ob-dialog ob-done" style={{ width: 759 }} role="dialog" aria-modal="true">
+          <div className="scrim welcome-finished-scrim">
+            <div ref={popupRef} className="ob-dialog ob-done welcome-finished-dialog" style={{ width: 759 }} role="dialog" aria-modal="true">
               <Icon name="ob-bigcheck" size={63} />
               <p className="t-h3" style={{ color: '#000' }}>
                 All Set Up!

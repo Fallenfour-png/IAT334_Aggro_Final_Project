@@ -37,7 +37,7 @@ export function Sidebar() {
             <span className="t-sub2">{item.label}</span>
           </span>
         ) : (
-          <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-item ${isActive ? 'is-selected' : ''}`}>
+          <NavLink key={item.to} id={item.to === '/' ? 'sidebar-home' : undefined} to={item.to} end={item.end} className={({ isActive }) => `nav-item ${isActive ? 'is-selected' : ''}`}>
             <NavIcon icon={item.icon} />
             <span className="t-sub2">{item.label}</span>
           </NavLink>

@@ -173,6 +173,8 @@ export interface Project {
   coverGradient?: [string, string];
   /** false while the Home "Welcome, let's get your dashboard ready" checklist is showing. */
   setupDone?: boolean;
+  /** The introductory welcome animation has already been shown for this game. */
+  welcomeSeen?: boolean;
   /** People invited from "Add a game" → "Invite People" (the owner is the account). */
   team?: Member[];
 }

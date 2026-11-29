@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';
 import { Icon, iconUrl } from '../../lib/icons';
@@ -8,17 +9,40 @@ import type { Project } from '../../state/types';
 import { AddGameFlow } from './AddGameFlow';
 import { useStore } from '../../state/store';
 import { MenuOption, Popover } from '../../components/ui/Menu';
+import { StackedConfirm } from '../../components/ui/Dialog';
+import { useClickOutside } from '../../lib/useClickOutside';
+import { withoutGame } from '../../state/games';
 import './games.css';
 
 const OWNERSHIP = ['Owned by Me', 'Shared with Me', 'All games'] as const;
 
 /** Figma "setup home": the start of onboarding (Settings → Projects → New Project opens it with the wizard). */
 export function GamesPage() {
-  const { state, switchGame } = useStore();
+  const { state, switchGame, update } = useStore();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const adding = params.get('new') === '1';
   const [owner, setOwner] = useState<(typeof OWNERSHIP)[number]>('Owned by Me');
+  const [contextMenu, setContextMenu] = useState<{ project: Project; x: number; y: number } | null>(null);
+  const [deleting, setDeleting] = useState<Project | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(menuRef, !!contextMenu, () => setContextMenu(null));
+  useEffect(() => {
+    if (contextMenu) menuRef.current?.querySelector('button')?.focus();
+  }, [contextMenu]);
+  useEffect(() => {
+    if (!deleting) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDeleting(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [deleting]);
   const showOwned = owner !== 'Shared with Me';
   const account = accountOf(state);
   const games: { project: Project; index: number | null }[] = [
@@ -100,7 +124,14 @@ export function GamesPage() {
           <div className="games-grid">
             {showOwned &&
               games.map(({ project, index }) => (
-                <article key={`${project.name}-${index ?? 'current'}`} className="game-card">
+                <article
+                  key={`${project.name}-${index ?? 'current'}`}
+                  className="game-card"
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setContextMenu({ project, x: Math.max(8, Math.min(event.clientX, window.innerWidth - 196)), y: Math.max(8, Math.min(event.clientY, window.innerHeight - 76)) });
+                  }}
+                >
                   <button type="button" className="game-card__head" onClick={() => open(index, '/')}>
                     <GameThumb project={project} size={[91, 90]} />
                     <span className="game-card__title">
@@ -119,20 +150,52 @@ export function GamesPage() {
                 </article>
               ))}
             {owner === 'Shared with Me' && <p className="t-body-2 c-3 games-none">No games have been shared with you yet.</p>}
-            <article className="add-game">
-              <div className="add-game__inner">
-                <p className="add-game__title">+ Add a game</p>
-                <p className="add-game__sub c-3">Create a dashboard for a new game here</p>
-                <button type="button" className="btn btn--link t-btn" onClick={startNew}>
+            <button type="button" className="add-game" onClick={startNew} aria-label="Add a game">
+              <span className="add-game__inner">
+                <span className="add-game__title">+ Add a game</span>
+                <span className="add-game__sub c-3">Create a dashboard for a new game here</span>
+                <span className="btn btn--link t-btn">
                   New Game
                   <Icon name="arrow-right-18" size={18} />
-                </button>
-              </div>
-            </article>
+                </span>
+              </span>
+            </button>
           </div>
         </div>
       </section>
 
+      {contextMenu && (
+        <div ref={menuRef} className="menu menu--list games-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} role="menu" aria-label={`${contextMenu.project.name} options`}>
+          <button type="button" className="menu-option t-btn games-delete-option" role="menuitem" onClick={() => {
+            setDeleting(contextMenu.project);
+            setContextMenu(null);
+          }}>
+            <Icon name="delete-outline" size={20} tint />
+            Delete project
+          </button>
+        </div>
+      )}
+      {deleting && createPortal(
+        <div className="games-delete-confirm">
+        <StackedConfirm
+          tone="danger"
+          title={`Delete ${deleting.name}?`}
+          body="Its goals, milestones, touchpoints and connections will be removed."
+          cancelLabel="Cancel"
+          confirmLabel="Delete project"
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            update((s) => {
+              if (s.project === deleting) return withoutGame(s, null);
+              const index = (s.otherGames ?? []).findIndex((w) => w.project === deleting);
+              return index < 0 ? s : withoutGame(s, index);
+            }, 'Project deleted');
+            setDeleting(null);
+          }}
+        />
+        </div>,
+        document.body,
+      )}
       {adding && (
         <AddGameFlow
           onClose={() => setParams({})}
