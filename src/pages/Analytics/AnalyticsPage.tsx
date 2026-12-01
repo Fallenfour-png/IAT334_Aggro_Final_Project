@@ -31,7 +31,7 @@ import '../Home/home.css';
 import './analytics.css';
 import { joinMeta, metaParts } from '../../lib/meta';
 
-const DAYS: Record<Timeframe, number> = { 'Last 7 Days': 7, 'Last 28 Days': 28, 'Last 60 Days': 60, 'Last 365 Days': 365, Custom: 14 };
+const DAYS: Record<Timeframe, number> = { 'Last 7 days': 7, 'Last 28 days': 28, 'Last 60 days': 60, 'Last 365 days': 365, Custom: 14 };
 
 type Open =
   | { kind: 'goal'; goal: Goal }
@@ -43,13 +43,15 @@ type Open =
 const LEGEND = [
   { label: 'Steam Wishlists', color: SERIES.wishlists },
   { label: 'Discord Members', color: SERIES.members },
-  { label: 'Touchpoints', color: SERIES.touchpoints },
+  // Analytics calls touchpoints "Activities".
+  { label: 'Activities', color: SERIES.touchpoints },
   { label: 'Traffic', color: SERIES.traffic },
 ];
 
 function LinkButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="btn btn--link t-btn" onClick={onClick}>
+    // Both uses open another page (Connect), so the text is underlined like a hyperlink.
+    <button type="button" className="btn btn--link link-nav t-btn" onClick={onClick}>
       {label}
       <Icon name="arrow-right-18" size={18} tint />
     </button>
@@ -79,7 +81,7 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
   const head = (title: string, link: string, to: string) => (
     <div className="ov-section__head">
       <h3 className="t-h4 c-1">{title}</h3>
-      <button type="button" className="ov-link t-btn" onClick={() => navigate(to)}>
+      <button type="button" className="ov-link link-nav t-btn" onClick={() => navigate(to)}>
         {link}
       </button>
     </div>
@@ -96,7 +98,7 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
 
       <div className="ov-scroll">
       <section className="ov-section">
-        {head('Goals', 'View all', '/plan')}
+        {head('Goals', 'View all', '/plan#goals')}
         {goals.length === 0
           ? [0, 1, 2].map((i) => <Placeholder key={i} onClick={() => navigate('/plan')} />)
           : goals.map((g) => (
@@ -117,7 +119,7 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
       </section>
 
       <section className="ov-section">
-        {head('Events & Funds', 'View all', '/plan')}
+        {head('Events & Funds', 'View all', '/plan#events-funds')}
         {opps.length === 0
           ? [0, 1, 2].map((i) => <Placeholder key={i} onClick={() => navigate('/plan')} />)
           : opps.map((o) => {
@@ -139,7 +141,7 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
       </section>
 
       <section className="ov-section">
-        {head('Updates', 'View all', '/plan')}
+        {head('Activity Feed', 'View all', '/plan#activity-feed')}
         {updates.length === 0
           ? [0, 1].map((i) => <Placeholder key={i} onClick={() => navigate('/connect')} />)
           : updates.map((t) => (
@@ -152,7 +154,7 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
                   <span className="t-btn c-1 ov-ellipsis">{t.title}</span>
                   <span className="t-sub2 c-2 ov-ellipsis">{joinMeta(...metaParts(t.stats).slice(0, 2))}</span>
                 </span>
-                <span className="t-btn c-2 nowrap">{formatAgo(t.date, t.hoursAgo).replace('Yesterday', '1d ago')}</span>
+                <span className="t-btn c-2 nowrap">{formatAgo(t.date, t.hoursAgo)}</span>
               </button>
             ))}
       </section>
@@ -177,7 +179,7 @@ function TouchpointCard({ tps, left, onOpen }: { tps: Touchpoint[]; left: boolea
             <span className="t-btn c-1 ov-ellipsis">{t.title}</span>
             <span className="t-sub2 c-2 ov-ellipsis">{joinMeta(...metaParts(t.stats).slice(0, 2))}</span>
           </span>
-          <span className="t-sub2 c-2 nowrap">{formatAgo(t.date, t.hoursAgo).replace('Yesterday', '1d ago')}</span>
+          <span className="t-sub2 c-2 nowrap">{formatAgo(t.date, t.hoursAgo)}</span>
         </button>
       ))}
     </div>
@@ -225,7 +227,7 @@ function Graph({
               for (let s = 0; s < Math.round(b.tt / (unit * TRAFFIC_SCALE)); s++) squares.push(SERIES.traffic);
             }
             const rows = [
-              { k: 'Touchpoints', v: String(b.tp), c: SERIES.touchpoints, on: show.tp },
+              { k: 'Activities', v: String(b.tp), c: SERIES.touchpoints, on: show.tp },
               { k: 'Traffic', v: b.tt.toLocaleString('en-US'), c: '#9aa2ae', on: true },
               { k: 'Wishlists', v: b.wl.toLocaleString('en-US'), c: SERIES.wishlists, on: show.wl },
               { k: 'Discord members', v: b.dm.toLocaleString('en-US'), c: SERIES.members, on: show.dm },
@@ -306,8 +308,11 @@ function MetricCard({ m, filtered }: { m: MetricCardData; filtered?: boolean }) 
         <span className="t-h2 c-1 kpi-card__number">{m.value}</span>
       </div>
       <div className="m-card__foot">
-        <p className={`t-body nowrap ${m.positive && !filtered ? 'c-positive' : 'c-2'}`}>{m.change}</p>
-        <p className="t-body-2 c-2 nowrap">{m.lu} ago</p>
+        <p className={`t-body nowrap ${filtered || m.tone === 'flat' ? 'c-2' : m.tone === 'up' ? 'c-positive' : 'c-negative'}`}>
+          {m.tone === 'up' ? '▲ ' : m.tone === 'down' ? '▼ ' : ''}
+          {m.change}
+        </p>
+        <p className="t-body-2 c-2 nowrap">{`${m.lu} ago`}</p>
       </div>
     </div>
   );
@@ -318,7 +323,7 @@ export function AnalyticsPage() {
   const navigate = useNavigate();
   // The Overview sidebar starts collapsed; the chevron tab opens it.
   const [overview, setOverview] = useState(false);
-  const [timeframe, setTimeframe] = useState<Timeframe>('Last 7 Days');
+  const [timeframe, setTimeframe] = useState<Timeframe>('Last 7 days');
   const [hidden, setHidden] = useState<FilterId[]>([]);
   // Key Metrics collapses like the sections below, but starts open.
   const [openSections, setOpenSections] = useState<string[]>(['key']);
@@ -331,7 +336,9 @@ export function AnalyticsPage() {
   const data = useMemo(() => buckets(state, empty ? 28 : days), [state, days, empty]);
   const tpHidden = (['tiktok', 'youtube', 'events', 'press'] as FilterId[]).every((f) => hidden.includes(f));
   const show = { tp: !tpHidden, wl: !hidden.includes('wishlists'), dm: !hidden.includes('members') };
-  const metrics = keyMetrics(state, days);
+  // "last 7 days", or the custom window's length.
+  const rangeLabel = timeframe === 'Custom' ? `last ${days} days` : timeframe.toLowerCase();
+  const metrics = keyMetrics(state, days, rangeLabel);
   const isFiltered = (series?: string) =>
     (series === 'wishlists' && !show.wl) || (series === 'members' && !show.dm) || (series === 'touchpoints' && !show.tp);
   const toggle = (id: FilterId) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
@@ -427,7 +434,7 @@ export function AnalyticsPage() {
                     </Popover>
                   </>
                 )}
-                <LinkButton label="View touchpoints" onClick={() => navigate('/connect')} />
+                <LinkButton label="View connections" onClick={() => navigate('/connect')} />
               </div>
             </div>
 
@@ -464,7 +471,7 @@ export function AnalyticsPage() {
           </section>
 
           {!empty &&
-            sections(state, days).map((s) => {
+            sections(state, days, rangeLabel).map((s) => {
               const isOpen = openSections.includes(s.id);
               return (
                 <section key={s.id} className="card an-section">

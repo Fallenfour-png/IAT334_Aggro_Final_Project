@@ -97,6 +97,13 @@ interface Store {
   saveTouchpoint: (t: Touchpoint) => void;
   setFund: (id: string, patch: Partial<Fund>, toast?: string) => void;
   setEvent: (id: string, patch: Partial<EventItem>, toast?: string) => void;
+  /** Custom events and funds the user makes in Find ("Custom event or fund +"). */
+  saveCustomEvent: (e: EventItem, isNew: boolean) => void;
+  saveCustomFund: (f: Fund, isNew: boolean) => void;
+  deleteEvent: (id: string) => void;
+  deleteFund: (id: string) => void;
+  /** A custom event becomes a fund or the other way round (edited with "Event or fund"). */
+  switchCustomKind: (from: { kind: 'event' | 'fund'; id: string }, to: { kind: 'event'; item: EventItem } | { kind: 'fund'; item: Fund }) => void;
   setConnection: (id: ConnectionId, patch: Partial<Connection>, toast?: string, notice?: { title: string; meta: string }) => void;
   /** "Add a game" → Next: the new game becomes the open one. */
   createGame: (game: { name: string; coverImage?: string; team: Member[] }) => void;
@@ -195,6 +202,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ? notify(next, `${ev.name} added to your calendar`, joinMeta('Event', formatShort(ev.start), 'Just now'), 'Event')
             : next;
         }, label),
+      saveCustomEvent: (e, isNew) =>
+        update(
+          (s) =>
+            isNew
+              ? notify({ ...s, events: [...s.events, e] }, `${e.name} added to your calendar`, joinMeta('Event', formatShort(e.start), 'Just now'), 'Event')
+              : { ...s, events: s.events.map((x) => (x.id === e.id ? e : x)) },
+          isNew ? 'Event added' : 'Event updated',
+        ),
+      saveCustomFund: (f, isNew) =>
+        update(
+          (s) =>
+            isNew
+              ? notify({ ...s, funds: [...s.funds, f] }, `${f.title} added to your calendar`, joinMeta('Fund', `Deadline ${formatShort(f.deadline)}`, 'Just now'), 'Event')
+              : { ...s, funds: s.funds.map((x) => (x.id === f.id ? f : x)) },
+          isNew ? 'Fund added' : 'Fund updated',
+        ),
+      deleteEvent: (id) => update((s) => ({ ...s, events: s.events.filter((e) => e.id !== id) }), 'Event deleted'),
+      deleteFund: (id) => update((s) => ({ ...s, funds: s.funds.filter((f) => f.id !== id) }), 'Fund deleted'),
+      switchCustomKind: (from, to) =>
+        update((s) => {
+          const events = from.kind === 'event' ? s.events.filter((e) => e.id !== from.id) : s.events;
+          const funds = from.kind === 'fund' ? s.funds.filter((f) => f.id !== from.id) : s.funds;
+          return to.kind === 'event' ? { ...s, events: [...events, to.item], funds } : { ...s, events, funds: [...funds, to.item] };
+        }, to.kind === 'event' ? 'Event updated' : 'Fund updated'),
       setConnection: (id, patch, label, notice) =>
         update((s) => {
           const exists = s.connections.some((c) => c.id === id);

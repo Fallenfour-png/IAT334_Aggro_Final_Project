@@ -110,3 +110,26 @@ export function initials(name: string): string {
 export function funnelOf(state: AppState): Funnel {
   return state.funnel ?? { impressions: 412000, clicks: 48900, wishlists: 6210, merch: 125 };
 }
+
+/**
+ * Home "Conversion Points" (and Analytics traffic) for a number of days, matching the KPI cards:
+ * "Wishlist / Follow" is the Steam wishlists + Discord members gained (the KPI cards' "▲ +N"),
+ * Patreon is the patrons gained, and clicks / impressions / merch keep the funnel's conversion rates.
+ * Nothing connected means nothing to count.
+ */
+export function funnelFor(state: AppState, days: number) {
+  const gain = (id: Kpi['source']) => {
+    const k = state.kpis.find((x) => x.source === id);
+    return k && state.connections.some((c) => c.id === id && c.connected) ? Math.round((k.delta7 * days) / 7) : 0;
+  };
+  const f = funnelOf(state);
+  const wishlists = gain('steam') + gain('discord');
+  const clicks = Math.round(wishlists * (f.clicks / f.wishlists));
+  return {
+    impressions: Math.round(clicks * (f.impressions / f.clicks)),
+    clicks,
+    wishlists,
+    patrons: gain('patreon'),
+    merch: Math.round(wishlists * (f.merch / f.wishlists)),
+  };
+}

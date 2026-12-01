@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dayOfMonth, daysFromToday, formatAgo, formatNumber, monthTag, parseDate } from '../../lib/dates';
 import { Icon } from '../../lib/icons';
-import { DUE_DAYS, goalCurrent, goalDaysLeft, goalMeta, goalPercent, goalSortDate, goalStatus, RANGE_DAYS, funnelOf } from '../../state/selectors';
+import { DUE_DAYS, goalCurrent, goalDaysLeft, goalMeta, goalPercent, goalSortDate, goalStatus, RANGE_DAYS, funnelFor } from '../../state/selectors';
 import { useStore } from '../../state/store';
 import {
   DUE_WINDOWS,
@@ -20,6 +20,7 @@ import { FilterButton, FilterChips, MenuOption, Popover } from '../../components
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { inRange } from './HeaderSection';
 import { SEP } from '../../lib/meta';
+import { orgName } from '../Plan/planData';
 
 function AddButton({ onClick }: { onClick: () => void }) {
   return (
@@ -29,10 +30,13 @@ function AddButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Text link with the accent arrow ("View analytics →", "View touchpoints →", "View all →"). */
-export function LinkButton({ label, onClick }: { label: string; onClick: () => void }) {
+/**
+ * Text link with the accent arrow ("View analytics →", "View connections →", "View all →").
+ * `nav`: it opens another page, so the text is underlined like a hyperlink.
+ */
+export function LinkButton({ label, onClick, nav }: { label: string; onClick: () => void; nav?: boolean }) {
   return (
-    <button type="button" className="btn btn--link t-btn" onClick={onClick}>
+    <button type="button" className={`btn btn--link t-btn${nav ? ' link-nav' : ''}`} onClick={onClick}>
       {label}
       <Icon name="arrow-right-18" size={18} tint />
     </button>
@@ -179,7 +183,7 @@ export function GoalsCard({ onAdd, onOpen, variant = 'home' }: { onAdd: () => vo
   const shown = plan ? goals : goals.slice(0, 3);
 
   return (
-    <section className="card">
+    <section className="card" id={plan ? 'goals' : undefined}>
       <div className="card-header">
         <h2 className="t-h3 c-1">Goals</h2>
         <div className="card-actions">
@@ -272,7 +276,7 @@ export function GoalsCard({ onAdd, onOpen, variant = 'home' }: { onAdd: () => vo
           )}
           <div className="card-footer">
             <p className="t-body-2 c-3 nowrap">{`Showing ${shown.length} of ${goals.length}`}</p>
-            {!plan && <LinkButton label="View all" onClick={() => navigate('/plan')} />}
+            {!plan && <LinkButton nav label="View all" onClick={() => navigate('/plan#goals')} />}
           </div>
         </>
       )}
@@ -312,7 +316,7 @@ export function upcomingOpps(state: AppState): OppItem[] {
     .map((e) => ({ kind: 'event', id: e.id, date: e.start, end: e.end, title: e.name, where: e.where }));
   const funds: OppItem[] = state.funds
     .filter((f) => f.listed && daysFromToday(f.deadline) >= 0)
-    .map((f) => ({ kind: 'fund', id: f.id, date: f.deadline, title: f.title, org: f.org === 'DIGIBC' ? 'DigiBC' : f.org }));
+    .map((f) => ({ kind: 'fund', id: f.id, date: f.deadline, title: f.title, org: orgName(f.org) }));
   return [...events, ...funds].sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -331,10 +335,12 @@ function EventFundRow({ item, onOpen }: { item: OppItem; onOpen: () => void }) {
         <div className="ef-row__meta t-body-2 c-2">
           {item.kind === 'event' ? (
             <>
-              <span>
-                <Icon name="d-pin" size={16} />
-                {item.where}
-              </span>
+              {item.where && (
+                <span>
+                  <Icon name="d-pin" size={16} />
+                  {item.where}
+                </span>
+              )}
               <span>
                 <Icon name="d-cal" size={16} />
                 {rowDates(item.date, item.end)}
@@ -346,10 +352,12 @@ function EventFundRow({ item, onOpen }: { item: OppItem; onOpen: () => void }) {
                 <Icon name="d-cal" size={16} />
                 {`Deadline ${rowDates(item.date)}`}
               </span>
-              <span>
-                <Icon name="d-org" size={16} />
-                {item.org}
-              </span>
+              {item.org && (
+                <span>
+                  <Icon name="d-org" size={16} />
+                  {item.org}
+                </span>
+              )}
             </>
           )}
         </div>
@@ -466,7 +474,7 @@ export function EventsFundsCard({ onOpen, onFind }: { onOpen: (o: OppRef) => voi
           )}
           <div className="card-footer">
             <p className="t-body-2 c-3 nowrap">{`Showing ${shown.length} of ${items.length}`}</p>
-            <LinkButton label="View all" onClick={() => navigate('/plan')} />
+            <LinkButton nav label="View all" onClick={() => navigate('/plan#events-funds')} />
           </div>
         </>
       )}
@@ -493,14 +501,9 @@ export function ConversionCard() {
   const [hovered, setHovered] = useState<number | null>(null);
   const [range, setRange] = useState<Range>(state.range);
   const live = state.connections.some((c) => c.connected) && state.touchpoints.length > 0;
-  const m = RANGE_DAYS[range] / 7;
-  const patrons = state.kpis.find((k) => k.id === 'patreon')?.value ?? 0;
-  const f = funnelOf(state);
-  const impressions = f.impressions * m;
-  const clicks = f.clicks * m;
-  const wishlists = f.wishlists * m;
-  const merch = f.merch * m;
-  const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(1)}%`;
+  // Same numbers as the KPI cards for this range (wishlists + follows, patrons gained).
+  const { impressions, clicks, wishlists, patrons, merch } = funnelFor(state, RANGE_DAYS[range]);
+  const pct = (a: number, b: number) => `${(b ? (a / b) * 100 : 0).toFixed(1)}%`;
   const stages = [
     { name: 'Impressions', value: impressions, note: 'Baseline — top of conversion', rate: '100%' },
     { name: 'Profile / Store clicks', value: clicks, note: `${pct(clicks, impressions)} click-through from impressions`, rate: pct(clicks, impressions) },
@@ -515,7 +518,7 @@ export function ConversionCard() {
         <h2 className="t-h3 c-1">Conversion Points</h2>
         <div className="card-actions">
           <DateFilter value={range} options={RANGES} onChange={setRange} />
-          <LinkButton label="View analytics" onClick={() => navigate('/analytics')} />
+          <LinkButton nav label="View analytics" onClick={() => navigate('/analytics')} />
         </div>
       </div>
       <div className={`funnel ${live && hovered !== null ? 'has-hover' : ''}`} onMouseLeave={() => setHovered(null)}>
@@ -594,7 +597,7 @@ export function TouchpointRow({ t, onOpen, className = '', trailing }: { t: Touc
   );
 }
 
-export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (t: Touchpoint) => void }) {
+export function TouchpointsCard({ onAdd, onOpen, id }: { onAdd: () => void; onOpen: (t: Touchpoint) => void; id?: string }) {
   const { state } = useStore();
   const [type, setType] = useState<(typeof TP_TYPES)[number]>('All types');
   const [platform, setPlatform] = useState<(typeof TP_PLATFORMS)[number]>('All platforms');
@@ -613,7 +616,7 @@ export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: 
     .sort((a, b) => b.date.localeCompare(a.date) || (a.hoursAgo ?? 24) - (b.hoursAgo ?? 24));
 
   return (
-    <section className="card">
+    <section className="card" id={id}>
       <div className="card-header">
         <h2 className="t-h3" style={{ color: '#000' }}>
           Activity Feed
@@ -658,7 +661,7 @@ export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: 
             )}
           </Popover>
           {/* Touchpoints are managed on Connect: a link like "View analytics", not an Add button. */}
-          <LinkButton label="View touchpoints" onClick={onAdd} />
+          <LinkButton nav label="View connections" onClick={onAdd} />
         </div>
       </div>
 
@@ -676,7 +679,7 @@ export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: 
           icon="empty-plus-24"
           title="Log your first touchpoint"
           lines={['Add a post, press piece or store update', 'to start seeing what drives wishlists.']}
-          action={<LinkButton label="View touchpoints" onClick={onAdd} />}
+          action={<LinkButton nav label="View connections" onClick={onAdd} />}
         />
       ) : list.length === 0 && (type !== 'All types' || platform !== 'All platforms') ? (
         <NoMatch

@@ -246,6 +246,12 @@
   left: auto;
   right: 0;
 }
+.day-pop--below {
+  bottom: auto;
+  top: 100%;
+  padding-bottom: 0;
+  padding-top: 6px; /* hover bridge between cell and card */
+}
 .day-pop__card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -566,60 +572,6 @@
   min-height: 300px;
 }
 
-/* ---------- Plan lists (Activity Feed) ---------- */
-.plan-list {
-  height: 460px;
-  overflow-y: auto;
-  padding-right: 7px;
-  margin-right: -7px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.expand-head {
-  background: #f7f8fa !important;
-  border-color: var(--border-strong) !important;
-  border-radius: 8px 8px 0 0 !important;
-}
-.expand-head .tp-row__text .t-body {
-  color: var(--text-accent);
-}
-
-.expand-body {
-  border: 1px solid var(--border-strong);
-  border-top: 0;
-  border-radius: 0 0 8px 8px;
-  padding: 0 23px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.expand-label {
-  font: 700 14px/1.4 var(--font-body);
-  letter-spacing: -0.01em;
-  color: #2f2f2f;
-  padding-top: 21px;
-}
-
-.tp-expand-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 18px;
-}
-
-.tp-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.plan-empty-list {
-  flex: 1 1 auto;
-}
-
 /* ---------- Funds & events ---------- */
 .opp-grid {
   display: grid;
@@ -913,6 +865,11 @@
   justify-content: space-between;
   align-items: center;
 }
+.details-foot__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
 /* Details footer buttons use the standard Plan button sizes (Remove / Add to calendar / View more). */
 
@@ -932,11 +889,12 @@
 .find-result__dot {
   flex-shrink: 0;
 }
+/* Fixed height: switching All / Events / Funds (or the date filter) only changes the list, never the overlay size. */
 .find-results {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 380px;
+  height: min(380px, 45vh);
   overflow-y: auto;
 }
 
@@ -964,6 +922,25 @@
 .find-section:first-child {
   padding-top: 0;
 }
+/* "ADDED (N)": collapsible, collapsed by default */
+.find-section--toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  border-radius: 6px;
+  text-align: left;
+}
+.find-section--toggle:hover {
+  color: var(--text-1);
+}
+.find-section--toggle .mi {
+  transition: transform 120ms ease;
+}
+.find-section--toggle .rotate-180 {
+  transform: rotate(180deg);
+}
+
 .find-none {
   padding: 4px 10px 8px;
 }
@@ -1003,24 +980,6 @@
   background: #f7f8fa;
   border-color: var(--accent);
   color: #c9ced6;
-}
-
-/* Edit touchpoint icon button (expanded touchpoint row) */
-.edit-tp-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1.5px solid var(--border-strong);
-  background: var(--card);
-  color: var(--text-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.edit-tp-btn:hover {
-  background: #eeecfb;
-  border-color: #4b3fd1;
-  color: #4b3fd1;
 }
 
 /* Fund / event card hover */
@@ -1198,6 +1157,14 @@
   border-color: var(--accent);
 }
 
+/* Sections other pages link to ("View all" → /plan#goals) stop below the sticky top bar. */
+#goals,
+#events-funds,
+#activity-feed,
+#plan-calendar {
+  scroll-margin-top: calc(var(--topbar-h) + 24px);
+}
+
 /* ---------- Back to today pill ---------- */
 .cal-grid-wrap {
   position: relative;
@@ -1205,30 +1172,14 @@
   display: flex;
   flex-direction: column;
 }
-.cal-grid-wrap.is-away .cal-grid > .cal-day.is-other:nth-last-child(-n + 7) {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 95%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 95%);
+/* Back to today: an outline button beside the month arrows (it used to float over the last row). */
+.cal-head__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .back-today {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: #14181f;
-  color: #fff;
-  font: 600 14px/1 var(--font-body);
-  box-shadow: 0 8px 20px rgba(20, 24, 31, 0.25);
-  white-space: nowrap;
-  animation: pop-in 140ms ease;
-}
-.back-today:hover {
-  background: #2a2f3a;
 }
 .month-pick__years .month-pick__label {
   position: sticky;

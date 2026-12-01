@@ -177,6 +177,16 @@
   background: var(--card);
   border: 1px solid var(--border);
   padding: 13px 13px 13px 13px;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+/* Same lift as the game cards; the dashed area takes the accent like other outline hovers. */
+.add-game:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1px 2px rgba(20, 24, 31, 0.06), 0 10px 24px rgba(20, 24, 31, 0.12);
+}
+.add-game:hover .add-game__inner {
+  border-color: var(--accent);
+  background: var(--accent-tint);
 }
 
 .add-game__inner {

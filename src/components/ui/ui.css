@@ -435,12 +435,6 @@
   color: var(--negative);
 }
 
-/* Figma v5 "Optional" after a field label */
-.field-optional {
-  margin-left: 8px;
-  color: var(--text-3);
-}
-
 /* Date field: the whole field opens the in-app date picker */
 .date-anchor {
   width: 100%;
@@ -765,6 +759,14 @@
   color: var(--text-1);
 }
 
+/* Links that open another page ("View all →", "View analytics →", "View touchpoints →", "Track →"):
+ * underlined like hyperlinks. Blue arrow links that act in place (Clear filter, Add a goal) aren't. */
+.link-nav {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 /* Text links ("View all", "View analytics", "Track", "Clear"): accent → text-1 (Text Hover) */
 .btn--link:hover {
   background: none;
@@ -871,4 +873,28 @@
 }
 .toggle:hover {
   filter: brightness(0.95);
+}
+
+/* Multi-line field (custom event / fund description): same box as .input, grows with its rows */
+.textarea-input {
+  height: auto;
+  padding: 12px 14px;
+}
+.textarea-input:focus-within {
+  padding: 11px 13px;
+}
+.textarea-input textarea {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: #000;
+}
+.textarea-input textarea::placeholder {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--text-2);
+  opacity: 1;
 }

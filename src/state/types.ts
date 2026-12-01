@@ -132,7 +132,12 @@ export interface EventItem {
   recommended?: boolean;
   /** Official page opened by "See more". */
   url?: string;
+  /** Made by the user ("Custom event or fund +" in Find): can be edited, and Remove deletes it. */
+  custom?: boolean;
 }
+
+/** Event types offered when the user adds a custom event. */
+export const EVENT_TYPES = ['Showcase', 'Demo festival', 'Expo', 'Conference', 'Game jam', 'Meetup', 'Awards', 'Other'] as const;
 
 export interface Fund {
   id: string;
@@ -150,6 +155,8 @@ export interface Fund {
   listed: boolean;
   /** Official page opened by "See more". */
   url?: string;
+  /** Made by the user ("Custom event or fund +" in Find): can be edited, and Remove deletes it. */
+  custom?: boolean;
 }
 
 export interface Notification {

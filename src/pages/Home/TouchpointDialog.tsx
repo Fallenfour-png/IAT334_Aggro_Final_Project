@@ -115,7 +115,7 @@ export function TouchpointEditDialog({ touchpoint, onClose }: { touchpoint: Touc
   };
 
   return (
-    <Dialog title="Edit Touchpoint" subtitle={`Edit your ${touchpoint.platform} touchpoint`} onClose={() => requestLeave(onClose)}>
+    <Dialog title="Edit Connection" subtitle={`Edit your ${touchpoint.platform} connection`} onClose={() => requestLeave(onClose)}>
       <div className="field">
         <FieldLabel required>Title</FieldLabel>
         <TextField label="Touchpoint title" value={draft.title} onChange={(value) => set('title', value)} error={tried ? errors.title : undefined} />
@@ -168,7 +168,10 @@ export function MetricTile({ m }: { m: Metric }) {
 export function TouchpointDialog({ touchpoint, onClose }: { touchpoint: Touchpoint; onClose: () => void }) {
   const { state } = useStore();
   const [editing, setEditing] = useState(false);
-  const t = state.touchpoints.find((item) => item.id === touchpoint.id) ?? touchpoint;
+  // Only the TikTok and Instagram overlays are designed: every other touchpoint opens the TikTok one
+  // (a game without the demo TikTok post keeps its own summary).
+  const id = DETAILS[touchpoint.id] || !state.touchpoints.some((item) => item.id === 't-tiktok') ? touchpoint.id : 't-tiktok';
+  const t = state.touchpoints.find((item) => item.id === id) ?? touchpoint;
   const d = DETAILS[t.id]?.platform === t.platform ? DETAILS[t.id] : undefined;
   const duration = t.kind === 'Short-form' ? d?.duration : undefined;
   const goals = (t.contributes ?? DETAILS[t.id]?.contributes ?? [])
@@ -225,7 +228,7 @@ export function TouchpointDialog({ touchpoint, onClose }: { touchpoint: Touchpoi
 
       <div className="dialog-actions">
         <button type="button" className="btn btn--outline btn--edit-tp t-btn" onClick={() => setEditing(true)}>
-          Edit touchpoint
+          Edit connection
           <Icon name="edit-14" size={14} tint />
         </button>
         {t.link && validLink(t.link) && <a className="btn btn--primary t-btn" style={{ borderRadius: 8, gap: 8, padding: '7px 11px' }} href={t.link} target="_blank" rel="noopener noreferrer">

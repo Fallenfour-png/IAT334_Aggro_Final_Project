@@ -306,6 +306,7 @@ function VerifyDialog({
                 placeholder={kind === 'email' ? 'new-email@sample.com' : '604-888-9876'}
                 onChange={(e) => setNext(e.target.value)}
                 autoFocus={!current}
+                aria-label={`New ${noun.toLowerCase()}`}
               />
             </label>
             <OtpLine otp={second} disabled={!nextValid} />

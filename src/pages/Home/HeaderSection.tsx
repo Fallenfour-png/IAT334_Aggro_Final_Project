@@ -15,7 +15,7 @@ export function inRange(t: Touchpoint, rangeDays: number): boolean {
 
 /**
  * Figma Home (3726:60269) "Project Header": game cover, title + edit, campaign line and
- * progress, then Top Performer with the "View touchpoints →" link (→ Connect) and "Switch Project" (→ Games screen).
+ * progress, then Top Performer with the "View connections →" link (→ Connect) and "Switch Project" (→ Games screen).
  */
 export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touchpoint) => void }) {
   const { state } = useStore();
@@ -51,7 +51,7 @@ export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touc
       <div className="header-side">
         <TopPerformer onOpen={onOpenTouchpoint} />
         <div className="header-side__actions">
-          <LinkButton label="View touchpoints" onClick={() => navigate('/connect')} />
+          <LinkButton nav label="View connections" onClick={() => navigate('/connect')} />
           <button type="button" className="btn btn--cancel t-btn switch-btn" onClick={() => navigate('/games')}>
             Switch Project
             <Icon name="switch-18" size={18} tint />
@@ -83,7 +83,7 @@ function TopPerformer({ onOpen }: { onOpen: (t: Touchpoint) => void }) {
         <p className="t-banner c-2 pre">{`TOP PERFORMER${SEP}${state.range.toUpperCase()}`}</p>
         <button
           type="button"
-          className="track-link t-btn"
+          className="track-link link-nav t-btn"
           onClick={(e) => {
             e.stopPropagation();
             navigate('/analytics');

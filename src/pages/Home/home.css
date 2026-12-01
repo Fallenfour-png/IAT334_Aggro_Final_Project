@@ -546,7 +546,9 @@
 
 /* Touchpoint rows */
 .tp-scroll {
+  /* 422px on Home; grows to fill a taller card (Planner, beside the full Goals list). */
   height: 422px;
+  flex: 1 0 auto;
   overflow-y: auto;
   overflow-x: hidden;
   margin-right: -8px;
@@ -754,8 +756,7 @@
   color: var(--text-2);
 }
 .milestone-row:hover .row-chev,
-.tp-row:hover .row-chev,
-.expand-head .row-chev {
+.tp-row:hover .row-chev {
   color: var(--text-accent);
 }
 
@@ -1190,7 +1191,7 @@
   gap: 4px;
 }
 .track-link:hover {
-  text-decoration: underline;
+  color: var(--text-1);
 }
 .post__meta {
   flex: 1 1 0;

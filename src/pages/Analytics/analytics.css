@@ -49,8 +49,8 @@
   overflow: hidden;
 }
 
-/* The header stays put; only the sections scroll, with a slim custom scrollbar
- * that sits inside the card padding instead of cutting through the rounded edge. */
+/* The header stays put; only the sections scroll, with the app's custom scrollbar (global.css)
+ * sitting inside the card padding instead of cutting through the rounded edge. */
 .ov-scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -60,26 +60,11 @@
   gap: var(--card-inner-gap);
   margin-right: -16px;
   padding-right: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
   scrollbar-gutter: stable;
   border-top: 1px solid var(--border);
 }
 .ov-scroll > .ov-section:first-child {
   border-top: 0;
-}
-.ov-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.ov-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.ov-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 3px;
-}
-.ov-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--text-3);
 }
 
 .ov-section {
@@ -362,12 +347,13 @@
 /* ---------- Metric cards: Home KPI card, flexible width ---------- */
 .m-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  /* 300px+ cards so "▲ +39,238 last 365 days" and "1h ago" share one line. */
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
 }
-/* Key Metrics: as many 200px+ cards per row as fit, so titles and "4h ago" never clip; auto-fit stretches them to fill the row at 1920. */
+/* Key Metrics: auto-fit stretches the cards to fill the row (all five in one row at 1920, 3 + 2 at 1440). */
 .m-grid--key {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
 }
 
 .kpi-card.m-card {
@@ -391,12 +377,12 @@
   text-overflow: ellipsis;
 }
 
+/* Change for the range and when it was last updated, on one line (like the Home KPI cards). */
 .m-card__foot {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 12px;
   margin-top: auto;
 }
 

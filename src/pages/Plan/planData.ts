@@ -1,7 +1,7 @@
 import { daysFromToday, MONTHS_LONG, parseDate } from '../../lib/dates';
 import { goalCurrent, goalSortDate, goalStatus } from '../../state/selectors';
 import type { AppState, Goal, GoalStatus } from '../../state/types';
-import { SEP } from '../../lib/meta';
+import { joinMeta } from '../../lib/meta';
 
 /** Figma Planner v5 legend: Goals, Events, Funds (milestones are no longer on Plan). */
 export type CalKind = 'goal' | 'event' | 'fund';
@@ -36,10 +36,6 @@ export function shortRange(start: string, end?: string): string {
 
 const ORDER: Record<CalKind, number> = { goal: 0, event: 1, fund: 2 };
 
-function titleCase(s: string): string {
-  return s.replace(/\b([a-z])/g, (c) => c.toUpperCase());
-}
-
 /** Everything that shows on the Plan calendar, driven by the live data. */
 export function calendarItems(state: AppState): CalItem[] {
   const items: CalItem[] = [
@@ -55,11 +51,11 @@ export function calendarItems(state: AppState): CalItem[] {
       })),
     ...state.events
       .filter((e) => e.saved)
-      .map((e) => ({ date: e.start, kind: 'event' as const, label: e.name, sub: `${e.where}${SEP}${shortRange(e.start, e.end)}`, refId: e.id })),
+      .map((e) => ({ date: e.start, kind: 'event' as const, label: e.name, sub: joinMeta(e.where, shortRange(e.start, e.end)), refId: e.id })),
     // Every fund in Plan's "Funds" list shows on the calendar.
     ...state.funds
       .filter((f) => f.listed || f.saved)
-      .map((f) => ({ date: f.deadline, kind: 'fund' as const, label: titleCase(f.name), sub: `${f.org}${SEP}${dueLabel(f.deadline, 'Due')}`, refId: f.id })),
+      .map((f) => ({ date: f.deadline, kind: 'fund' as const, label: f.title, sub: joinMeta(orgName(f.org), dueLabel(f.deadline, 'Due')), refId: f.id })),
   ];
   return items.sort((a, b) => a.date.localeCompare(b.date) || ORDER[a.kind] - ORDER[b.kind]);
 }
@@ -97,6 +93,11 @@ export function dateRange(start: string, end?: string): string {
   return a.getUTCMonth() === b.getUTCMonth()
     ? `${am} ${a.getUTCDate()}–${b.getUTCDate()}, ${b.getUTCFullYear()}`
     : `${am} ${a.getUTCDate()} – ${bm} ${b.getUTCDate()}, ${b.getUTCFullYear()}`;
+}
+
+/** Organizer as people write it ("DIGIBC" in the catalog reads "DigiBC"). */
+export function orgName(org: string): string {
+  return org === 'DIGIBC' ? 'DigiBC' : org;
 }
 
 export type Urgency = 'soon' | 'near' | 'later' | 'past';

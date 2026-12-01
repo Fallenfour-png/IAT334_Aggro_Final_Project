@@ -6,9 +6,10 @@ import { useStore } from '../../state/store';
 import { DUE_WINDOWS, type DueWindow, type EventItem, type Fund } from '../../state/types';
 import { CloseButton, Dialog, FieldLabel, StackedConfirm, TextField } from '../../components/ui/Dialog';
 import { FilterButton, FilterChips, MenuOption, Popover } from '../../components/ui/Menu';
-import { dateRange, dueLabel, longDate, mediumDate, urgency } from './planData';
-import { joinMeta, SEP } from '../../lib/meta';
+import { dateRange, dueLabel, longDate, mediumDate, orgName, urgency } from './planData';
+import { joinMeta } from '../../lib/meta';
 import { DateColumn, DateFilter, useCompactFilters } from '../Home/Cards';
+import { CustomOppDialog } from './CustomOppDialog';
 
 export type Opp = { kind: 'fund'; id: string } | { kind: 'event'; id: string };
 
@@ -41,7 +42,8 @@ function OppListCard({
   const [due, setDue] = useState<DueWindow>(state.due);
   const compact = useCompactFilters();
   const dateOn = compact && due !== state.due;
-  const groups = [allLabel, ...[...new Set(rows.map((r) => r.group))].sort()];
+  // Custom items can leave the organizer / location empty: they only show under "All".
+  const groups = [allLabel, ...[...new Set(rows.map((r) => r.group).filter(Boolean))].sort()];
   // "Upcoming": hide what has passed (an event counts until its last day), then apply the date window.
   const upcoming = rows.filter((r) => daysFromToday(r.end ?? r.date) >= 0);
   const shown = upcoming.filter((r) => group === allLabel || r.group === group).filter((r) => daysFromToday(r.date) <= DUE_DAYS[due]);
@@ -148,7 +150,7 @@ export function FundsSection({ onOpen, onFind }: { onOpen: (o: Opp) => void; onF
   const rows = state.funds
     .filter((f) => f.listed)
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
-    .map((f) => ({ id: f.id, date: f.deadline, title: f.title, sub: `${f.org}${SEP}${f.amount.replace(/ per project$/, '').replace(/ for B\.C\. studios$/, '')}`, group: f.org }));
+    .map((f) => ({ id: f.id, date: f.deadline, title: f.title, sub: joinMeta(orgName(f.org), f.amount.replace(/ per project$/, '').replace(/ for B\.C\. studios$/, '')), group: orgName(f.org) }));
   return (
     <OppListCard
       title="Funds"
@@ -169,7 +171,7 @@ export function EventsSection({ onOpen, onFind }: { onOpen: (o: Opp) => void; on
   const rows = state.events
     .filter((e) => e.listed)
     .sort((a, b) => a.start.localeCompare(b.start))
-    .map((e) => ({ id: e.id, date: e.start, end: e.end, title: e.name, sub: `${e.where}${SEP}${e.line1}`, group: e.where }));
+    .map((e) => ({ id: e.id, date: e.start, end: e.end, title: e.name, sub: joinMeta(e.where, e.line1), group: e.where }));
   return (
     <OppListCard
       title="Events"
@@ -187,7 +189,9 @@ export function EventsSection({ onOpen, onFind }: { onOpen: (o: Opp) => void; on
 
 /* ---------------- Details dialog ---------------- */
 
+/** Rows with nothing to show (optional custom details) are left out. */
 function DetailRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+  if (!value) return null;
   return (
     <div className="details-row">
       <Icon name={icon} size={18} />
@@ -210,18 +214,22 @@ export function OppDetailsDialog({
   onClose: () => void;
   onViewMore?: (kind: Opp['kind']) => void;
 }) {
-  const { state, setFund, setEvent } = useStore();
+  const { state, setFund, setEvent, deleteEvent, deleteFund } = useStore();
   const [confirm, setConfirm] = useState(false);
+  const [editing, setEditing] = useState(false);
   const fund: Fund | undefined = opp.kind === 'fund' ? state.funds.find((f) => f.id === opp.id) : undefined;
   const event: EventItem | undefined = opp.kind === 'event' ? state.events.find((e) => e.id === opp.id) : undefined;
   if (!fund && !event) return null;
 
   const date = fund ? fund.deadline : event!.start;
   const listed = fund ? fund.listed : event!.listed;
+  const custom = fund ? !!fund.custom : !!event!.custom;
+  const about = fund ? fund.about : event!.about;
   const u = urgency(date);
 
   return (
-    <Dialog onClose={onClose} className="details">
+    // While the edit form is open on top, Esc / outside click should only close the form.
+    <Dialog onClose={editing ? () => {} : onClose} className="details">
       <div className="details-head">
         <span className={`details-badge details-badge--${u}`}>{fund ? dueLabel(date, 'Due') : dueLabel(date, 'Starts')}</span>
         <span style={{ flex: 1 }} />
@@ -234,17 +242,19 @@ export function OppDetailsDialog({
           <span className="details-date__d">{dayOfMonth(date)}</span>
         </div>
         <div>
-          <p className="details-eyebrow">{fund ? `${fund.org}${SEP}Fund` : `Event${SEP}${event!.where}`}</p>
+          <p className="details-eyebrow">{fund ? joinMeta(orgName(fund.org), custom ? 'Custom fund' : 'Fund') : joinMeta(custom ? 'Custom event' : 'Event', event!.where)}</p>
           <p className="details-title">{fund ? fund.title : event!.name}</p>
         </div>
       </div>
 
       <div className="details-divider" />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <p className="details-section-label">ABOUT</p>
-        <p className="details-about">{fund ? fund.about : event!.about}</p>
-      </div>
+      {about && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <p className="details-section-label">ABOUT</p>
+          <p className="details-about">{about}</p>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <p className="details-section-label">DETAILS</p>
@@ -253,8 +263,8 @@ export function OppDetailsDialog({
             <>
               <DetailRow icon="d-money" label="Funding" value={fund.amount} />
               <DetailRow icon="d-cal" label="Deadline" value={mediumDate(fund.deadline)} />
-              <DetailRow icon="d-people" label="Who it's for" value={fund.who} />
-              <DetailRow icon="d-org" label="Organizer" value={fund.org === 'DIGIBC' ? 'DigiBC' : fund.org} />
+              <DetailRow icon="d-people" label="Who it’s for" value={fund.who} />
+              <DetailRow icon="d-org" label="Organizer" value={orgName(fund.org)} />
             </>
           ) : (
             <>
@@ -268,6 +278,7 @@ export function OppDetailsDialog({
       </div>
 
       <div className="details-foot">
+        <div className="details-foot__left">
         {listed ? (
           <button type="button" className="btn btn--remove t-btn" onClick={() => setConfirm(true)}>
             Remove
@@ -287,10 +298,18 @@ export function OppDetailsDialog({
             </svg>
           </button>
         )}
+        {custom && (
+          <button type="button" className="btn btn--outline t-btn" onClick={() => setEditing(true)}>
+            Edit
+            <Icon name="edit-14" size={14} />
+          </button>
+        )}
+        </div>
         {onViewMore && (
           <button
             type="button"
-            className="btn btn--primary t-btn"
+            // One primary action per footer: next to "Add to calendar", View more is secondary.
+            className={`btn ${listed ? 'btn--primary' : 'btn--outline'} t-btn`}
             onClick={() => {
               onClose();
               onViewMore(opp.kind);
@@ -305,15 +324,33 @@ export function OppDetailsDialog({
         <StackedConfirm
           tone="danger"
           title={fund ? 'Remove this fund?' : 'Remove this event?'}
-          body={fund ? 'This will be removed from Funds and the Planner calendar.' : 'This will be removed from Events and the Planner calendar.'}
+          body={
+            custom
+              ? `You made this ${fund ? 'fund' : 'event'}, so it will be deleted and won’t show in Find anymore.`
+              : fund
+                ? 'This will be removed from Funds and the Planner calendar.'
+                : 'This will be removed from Events and the Planner calendar.'
+          }
           cancelLabel="Cancel"
           confirmLabel={fund ? 'Delete fund' : 'Delete event'}
           onCancel={() => setConfirm(false)}
           onConfirm={() => {
-            if (fund) setFund(fund.id, { listed: false, saved: false }, 'Fund removed');
+            if (fund) {
+              if (custom) deleteFund(fund.id);
+              else setFund(fund.id, { listed: false, saved: false }, 'Fund removed');
+            } else if (custom) deleteEvent(event!.id);
             else setEvent(event!.id, { listed: false, saved: false }, 'Event removed');
             onClose();
           }}
+        />
+      )}
+      {editing && (
+        <CustomOppDialog
+          event={event}
+          fund={fund}
+          onClose={() => setEditing(false)}
+          // Changed between event and fund: these details no longer point at it.
+          onSaved={(saved) => saved.kind !== opp.kind && onClose()}
         />
       )}
     </Dialog>
@@ -336,6 +373,7 @@ const FIND_SUBTITLE: Record<FindKind, string> = {
   fund: 'Explore more funds for your project',
 };
 const FIND_NOUN: Record<FindKind, string> = { all: 'events or funds', event: 'events', fund: 'funds' };
+const CUSTOM_LABEL: Record<FindKind, string> = { all: 'Custom event or fund +', event: 'Custom event +', fund: 'Custom fund +' };
 
 /**
  * One searcher for events and funds, with an All / Events / Funds switch and a date filter.
@@ -355,6 +393,9 @@ export function FindDialog({
   const [when, setWhen] = useState<DueWindow>('All time');
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState<Opp | null>(null);
+  const [custom, setCustom] = useState(false);
+  // "ADDED" starts collapsed so suggestions and results come first.
+  const [addedOpen, setAddedOpen] = useState(false);
   const query = q.trim().toLowerCase();
 
   type Row = Opp & { title: string; meta: string; date: string; end?: string; added: boolean; recommended: boolean; text: string };
@@ -367,17 +408,17 @@ export function FindDialog({
     end: e.end,
     added: e.listed,
     recommended: !!e.recommended,
-    text: `${e.name} ${e.where} ${e.line1} ${e.audience} event`,
+    text: `${e.name} ${e.where} ${e.line1} ${e.audience} ${e.about} event${e.custom ? ' custom' : ''}`,
   }));
   const funds: Row[] = state.funds.map((f) => ({
     kind: 'fund',
     id: f.id,
     title: f.title,
-    meta: joinMeta(type === 'all' && 'Fund', f.org === 'DIGIBC' ? 'DigiBC' : f.org, `Deadline ${mediumDate(f.deadline)}`),
+    meta: joinMeta(type === 'all' && 'Fund', orgName(f.org), `Deadline ${mediumDate(f.deadline)}`),
     date: f.deadline,
     added: f.listed,
     recommended: false,
-    text: `${f.title} ${f.name} ${f.org} ${f.who} ${f.amount} fund`,
+    text: `${f.title} ${f.name} ${f.org} ${f.who} ${f.amount} ${f.about} fund${f.custom ? ' custom' : ''}`,
   }));
   const all = [...(type === 'fund' ? [] : events), ...(type === 'event' ? [] : funds)]
     .filter((r) => when === 'All time' || (daysFromToday(r.end ?? r.date) >= 0 && daysFromToday(r.date) <= DUE_DAYS[when]))
@@ -395,6 +436,22 @@ export function FindDialog({
   const results = query ? (date ? onDay : all).filter((r) => r.text.toLowerCase().includes(query)) : [];
   const dayLabel = date ? longDate(date).replace(/, \d{4}$/, '') : '';
   const noun = FIND_NOUN[type];
+
+  /** Collapsible "ADDED (N)" list, collapsed by default. */
+  const addedSection = () => (
+    <>
+      <button type="button" className="find-section find-section--toggle" aria-expanded={addedOpen} onClick={() => setAddedOpen((o) => !o)}>
+        {`ADDED (${added.length})`}
+        <Icon name="chevron-down" size={16} tint className={addedOpen ? 'rotate-180' : ''} />
+      </button>
+      {addedOpen && added.map(row)}
+      {addedOpen && added.length === 0 && (
+        <p className="t-body-2 c-3 find-none">
+          No {noun} added yet{!date && when !== 'All time' ? ` in the ${when.toLowerCase()}` : ''}.
+        </p>
+      )}
+    </>
+  );
 
   const add = (r: Row) =>
     r.kind === 'fund' ? setFund(r.id, { listed: true, saved: true }, 'Fund added') : setEvent(r.id, { listed: true, saved: true }, 'Event added');
@@ -440,12 +497,12 @@ export function FindDialog({
     <Dialog
       title={FIND_TITLE[type]}
       subtitle={date ? `On ${longDate(date)}` : FIND_SUBTITLE[type]}
-      // While details are open on top, Esc / outside click should only close the details.
-      onClose={detail ? () => {} : onClose}
+      // While details or the custom form are open on top, Esc / outside click should only close those.
+      onClose={detail || custom ? () => {} : onClose}
     >
       <div className="field">
         <FieldLabel>Search</FieldLabel>
-        <TextField value={q} onChange={setQ} placeholder="Search name, organization, city" />
+        <TextField label="Search events and funds" value={q} onChange={setQ} placeholder="Search name, organization, city" />
       </div>
       <div className="find-filters">
         <div className="segmented" role="radiogroup" aria-label="Show">
@@ -473,9 +530,7 @@ export function FindDialog({
             </>
           ) : (
             <>
-              <p className="find-section">ADDED</p>
-              {added.map(row)}
-              {added.length === 0 && <p className="t-body-2 c-3 find-none">No {noun} added yet.</p>}
+              {addedSection()}
               <p className="t-body-2 c-3 find-none find-none--day">No more {noun} on this day.</p>
             </>
           )
@@ -493,9 +548,7 @@ export function FindDialog({
           </>
         ) : date ? null : (
           <>
-            <p className="find-section">ADDED</p>
-            {added.map(row)}
-            {added.length === 0 && <p className="t-body-2 c-3 find-none">No {noun} added yet{when === 'All time' ? '' : ` in the ${when.toLowerCase()}`}.</p>}
+            {addedSection()}
             {suggested.length > 0 && (
               <>
                 <p className="find-section">SUGGESTED</p>
@@ -505,11 +558,29 @@ export function FindDialog({
           </>
         )}
       </div>
-      <div className="dialog-actions" style={{ justifyContent: 'flex-end' }}>
+      <div className="dialog-actions">
+        <button type="button" className="btn btn--outline t-btn" onClick={() => setCustom(true)}>
+          {CUSTOM_LABEL[type]}
+        </button>
         <button type="button" className="btn btn--save t-btn" onClick={onClose}>
           Done
         </button>
       </div>
+
+      {custom && (
+        <CustomOppDialog
+          // Prefilled from the filter: Events → Event, Funds → Fund, All → empty.
+          kind={type === 'all' ? '' : type}
+          date={date}
+          onClose={() => setCustom(false)}
+          // Show the new item straight away in the list it went to.
+          onSaved={(saved) => {
+            setQ('');
+            setAddedOpen(true);
+            if (type !== 'all' && type !== saved.kind) setType(saved.kind);
+          }}
+        />
+      )}
 
       {detail && (
         <OppDetailsDialog

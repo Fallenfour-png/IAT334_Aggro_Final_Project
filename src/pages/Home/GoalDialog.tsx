@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../../lib/icons';
-import { formatNumber, TODAY } from '../../lib/dates';
+import { addDays, formatNumber, TODAY } from '../../lib/dates';
 import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { GOAL_UNIT, goalCurrent, goalPercent, isAutoGoal } from '../../state/selectors';
 import { newId, useStore } from '../../state/store';
@@ -26,8 +26,8 @@ export function GoalDialog({ goal, defaultDate, onClose }: { goal?: Goal; defaul
     () =>
       goal
         ? { title: goal.title, type: goal.type, current: goal.current, target: goal.target, due: goal.due ?? '' }
-        : { title: '', type: '', current: 0, target: '', due: defaultDate ?? state.project?.launch ?? TODAY },
-    [goal, defaultDate, state.project?.launch],
+        : { title: '', type: '', current: 0, target: '', due: defaultDate ?? addDays(TODAY, 14) },
+    [goal, defaultDate],
   );
   const [draft, setDraft] = useState<Draft>(initial);
   const [tried, setTried] = useState(false);
@@ -42,7 +42,8 @@ export function GoalDialog({ goal, defaultDate, onClose }: { goal?: Goal; defaul
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const { requestLeave, confirmation } = useUnsavedChanges(dirty);
-  const targetError = draft.target !== '' && draft.target <= current && !(goal?.completedAt && draft.target === goal.target);
+  // Reaching the target is allowed (it completes the goal); only a target below the progress is an error.
+  const targetError = draft.target !== '' && draft.target < current;
   // A date that was already saved (e.g. a completed goal) can stay; a newly picked one can't be in the past.
   const dateError = draft.due !== '' && draft.due < TODAY && draft.due !== initial.due;
   const complete = draft.title.trim() !== '' && draft.type !== '' && draft.target !== '';
@@ -50,7 +51,7 @@ export function GoalDialog({ goal, defaultDate, onClose }: { goal?: Goal; defaul
   const errors = {
     title: !draft.title.trim() ? 'Enter a goal name.' : undefined,
     type: !draft.type ? 'Choose a goal type.' : undefined,
-    target: draft.target === '' ? 'Enter a target.' : targetError ? `Target must be higher than current progress (${formatNumber(current)}).` : undefined,
+    target: draft.target === '' ? 'Enter a target.' : targetError ? `Target can’t be lower than current progress (${formatNumber(current)}).` : undefined,
     due: dateError ? 'Due date can’t be in the past.' : undefined,
   };
 
@@ -126,7 +127,7 @@ export function GoalDialog({ goal, defaultDate, onClose }: { goal?: Goal; defaul
           <NumberField label="Target" value={draft.target} onChange={(v) => set('target', v)} placeholder="Target" error={tried ? errors.target : undefined} />
         </div>
         <div className="field">
-          <FieldLabel optional>Date</FieldLabel>
+          <FieldLabel>Date</FieldLabel>
           <DateField label="Due date" optional value={draft.due} onChange={(v) => set('due', v)} error={tried ? errors.due : undefined} />
         </div>
       </div>

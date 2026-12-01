@@ -70,7 +70,14 @@ export function KpiCarousel() {
                 </div>
                 <div className="kpi-card__value">
                   <span className="t-h2 c-1 kpi-card__number">{live ? num(k.value) : 0}</span>
-                  <Icon name={k.spark} width={80} height={28} />
+                  {live ? (
+                    <Icon name={k.spark} width={80} height={28} />
+                  ) : (
+                    // No data yet: a flat line, not a trend.
+                    <svg width="80" height="28" viewBox="0 0 80 28" fill="none" aria-hidden="true">
+                      <path d="M1 25H79" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  )}
                 </div>
                 <div className="kpi-card__meta">
                   {live ? (

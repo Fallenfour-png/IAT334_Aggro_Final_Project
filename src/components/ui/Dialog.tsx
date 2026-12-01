@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { addDays, monthCells, MONTHS_LONG, parseDate, TODAY } from '../../lib/dates';
 import { Icon } from '../../lib/icons';
 import { useClickOutside } from '../../lib/useClickOutside';
+import { useScrollLock } from '../../lib/useScrollLock';
 import { MenuOption } from './Menu';
 
 export function Dialog({
@@ -28,13 +29,8 @@ export function Dialog({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
+  // The page stays put behind the overlay, and its scrollbar stays visible so nothing shifts.
+  useScrollLock();
 
   return createPortal(
     <div
@@ -114,8 +110,8 @@ export function StackedConfirm({
   );
 }
 
-/** `optional`: Figma v5 grey "Optional" after the label (e.g. Goal "Date  Optional"). */
-export function FieldLabel({ children, required, optional }: { children: ReactNode; required?: boolean; optional?: boolean }) {
+/** Required fields get a red asterisk; every other field is optional without a tag. */
+export function FieldLabel({ children, required }: { children: ReactNode; required?: boolean }) {
   return (
     <p className="t-body field-label">
       {children}
@@ -125,7 +121,6 @@ export function FieldLabel({ children, required, optional }: { children: ReactNo
           <span className="req">*</span>
         </>
       )}
-      {optional && <span className="field-optional t-body-2">Optional</span>}
     </p>
   );
 }
@@ -435,12 +430,15 @@ export function SelectField<T extends string>({
   renderValue,
   label,
   error,
+  onClear,
 }: {
   value: T | '';
   options: readonly T[];
   onChange: (v: T) => void;
   placeholder?: string;
   renderValue?: (v: T) => ReactNode;
+  /** Optional field: adds a "None" choice that clears it. */
+  onClear?: () => void;
 } & FieldFeedback) {
   const errorId = useId();
   const [open, setOpen] = useState(false);
@@ -455,6 +453,16 @@ export function SelectField<T extends string>({
         </button>
         {open && (
           <div className="select-menu" role="listbox">
+            {onClear && (
+              <MenuOption
+                label="None"
+                selected={value === ''}
+                onSelect={() => {
+                  onClear();
+                  setOpen(false);
+                }}
+              />
+            )}
             {options.map((o) => (
               <MenuOption
                 key={o}

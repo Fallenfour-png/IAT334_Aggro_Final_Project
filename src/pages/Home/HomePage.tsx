@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import type { NoticeOpen } from '../../state/notificationTarget';
 import { AppLayout } from '../../components/shell/AppLayout';
 import { useStore } from '../../state/store';
 import type { Goal } from '../../state/types';
@@ -24,7 +25,19 @@ export function HomePage() {
   const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
-  // Touchpoints are managed on Connect ("View touchpoints →").
+  const location = useLocation();
+  // A bell notification asked to open something here (its touchpoint, goal, event or fund).
+  useEffect(() => {
+    const notice = (location.state as { open?: NoticeOpen } | null)?.open;
+    if (!notice) return;
+    if (notice.kind === 'goal') {
+      const goal = state.goals.find((g) => g.id === notice.id);
+      if (goal) setOpen({ kind: 'goal', goal });
+    } else if (notice.kind === 'opp') setOpen({ kind: 'opp', opp: notice.opp });
+    else setOpen({ kind: 'touchpoint', id: notice.id });
+    navigate(location.pathname, { replace: true, state: null, preventScrollReset: true });
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Touchpoints are managed on Connect ("View connections →").
   const newTouchpoint = () => navigate('/connect');
   const setup = state.project?.setupDone === false;
   const touchpoint = open?.kind === 'touchpoint' ? state.touchpoints.find((t) => t.id === open.id) : undefined;

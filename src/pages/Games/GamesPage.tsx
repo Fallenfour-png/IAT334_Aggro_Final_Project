@@ -14,6 +14,7 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { withoutGame } from '../../state/games';
 import './games.css';
 import { SEP } from '../../lib/meta';
+import { useScrollLock } from '../../lib/useScrollLock';
 
 const OWNERSHIP = ['Owned by Me', 'Shared with Me', 'All games'] as const;
 
@@ -31,17 +32,15 @@ export function GamesPage() {
   useEffect(() => {
     if (contextMenu) menuRef.current?.querySelector('button')?.focus();
   }, [contextMenu]);
+  useScrollLock(!!deleting);
   useEffect(() => {
     if (!deleting) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setDeleting(null);
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
     };
   }, [deleting]);
   const showOwned = owner !== 'Shared with Me';

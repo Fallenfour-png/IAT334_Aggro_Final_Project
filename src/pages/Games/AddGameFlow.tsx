@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from '../../lib/icons';
 import { IMAGE_TYPES, readImage } from '../../lib/images';
 import { useClickOutside } from '../../lib/useClickOutside';
+import { useScrollLock } from '../../lib/useScrollLock';
 import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { MenuOption } from '../../components/ui/Menu';
 import { accountOf } from '../../state/selectors';
@@ -12,6 +13,7 @@ import type { Member } from '../../state/types';
 /* Figma "add game step 1–3", "add friend … step 1–3", "step 4 friends / no friends". */
 
 function Shell({ width, onClose, children, className = '' }: { width: number; onClose: () => void; children: React.ReactNode; className?: string }) {
+  useScrollLock();
   return createPortal(
     <div
       className="scrim"
