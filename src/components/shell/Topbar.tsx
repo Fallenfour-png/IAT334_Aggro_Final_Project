@@ -4,6 +4,8 @@ import { MenuOption, Popover } from '../ui/Menu';
 import { Icon, iconUrl } from '../../lib/icons';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { accountOf, initials } from '../../state/selectors';
+import { notificationTarget } from '../../state/notificationTarget';
+import type { Notification } from '../../state/types';
 import { useStore } from '../../state/store';
 
 export interface Crumb {
@@ -87,6 +89,14 @@ export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
     update((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, unread: false })) }));
   const markRead = (id: string) =>
     update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)) }));
+  /** Marks it read and opens what it's about (an overlay on Home, or the page). */
+  const openNotice = (n: Notification) => {
+    markRead(n.id);
+    close();
+    const target = notificationTarget(state, n);
+    if ('open' in target) navigate('/', { state: { open: target.open }, preventScrollReset: true });
+    else navigate(target.path);
+  };
 
   return (
     <header className="topbar">
@@ -132,13 +142,13 @@ export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
               ) : (
                 <div className="notifications-list">
                 {state.notifications.map((n) => (
-                  <button type="button" key={n.id} className="notification" onClick={() => markRead(n.id)}>
+                  <button type="button" key={n.id} className="notification" onClick={() => openNotice(n)}>
                     <span className="notification-icon">
                       <Icon name={NOTIFICATION_ICON[n.icon]} size={20} />
                     </span>
                     <span className="notification-body">
                       <span className={`${n.unread ? 't-btn-bold' : 't-btn'} c-1`}>{n.title}</span>
-                      <span className="t-body-2 c-2 pre">{n.meta}</span>
+                      <span className="t-body-2 c-2 notification-meta">{n.meta}</span>
                     </span>
                     {n.unread && <span className="notification-dot" />}
                   </button>

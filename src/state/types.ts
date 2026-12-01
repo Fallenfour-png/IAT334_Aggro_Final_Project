@@ -34,7 +34,8 @@ export interface Goal {
   type: GoalType;
   current: number;
   target: number;
-  due: string;
+  /** Optional in Figma v5 ("Date  Optional"). */
+  due?: string;
   completedAt?: string;
 }
 
@@ -126,12 +127,17 @@ export interface EventItem {
   about: string;
   /** Bookmarked = shown on the Plan calendar. */
   saved: boolean;
-  /** Shown in "Upcoming Events" on Plan. */
+  /** Shown in "Events" on Plan. */
   listed: boolean;
   recommended?: boolean;
   /** Official page opened by "See more". */
   url?: string;
+  /** Made by the user ("Custom event or fund +" in Find): can be edited, and Remove deletes it. */
+  custom?: boolean;
 }
+
+/** Event types offered when the user adds a custom event. */
+export const EVENT_TYPES = ['Showcase', 'Demo festival', 'Expo', 'Conference', 'Game jam', 'Meetup', 'Awards', 'Other'] as const;
 
 export interface Fund {
   id: string;
@@ -145,10 +151,12 @@ export interface Fund {
   about: string;
   /** Bookmarked = shown on the Plan calendar. */
   saved: boolean;
-  /** Shown in "Upcoming Funds" on Plan. */
+  /** Shown in "Funds" on Plan. */
   listed: boolean;
   /** Official page opened by "See more". */
   url?: string;
+  /** Made by the user ("Custom event or fund +" in Find): can be edited, and Remove deletes it. */
+  custom?: boolean;
 }
 
 export interface Notification {
@@ -206,7 +214,8 @@ export type DueWindow = (typeof DUE_WINDOWS)[number];
 
 export interface AppState {
   version: 2;
-  demoScheduleVersion?: 1 | 2;
+  /** 3: demo dates are relative to today (see demoSchedule.ts). */
+  demoScheduleVersion?: 1 | 2 | 3;
   seed: 'demo' | 'fresh';
   project: Project | null;
   /** Optional so data saved before Settings existed still loads (see `accountOf`). */

@@ -6,10 +6,11 @@ import { addDays, dayOfMonth, daysFromToday, formatAgo, monthTag, TODAY } from '
 import { goalCurrent, goalPercent } from '../../state/selectors';
 import { Icon } from '../../lib/icons';
 import { useStore } from '../../state/store';
-import type { Goal, Milestone, Touchpoint } from '../../state/types';
+import type { Goal, Touchpoint } from '../../state/types';
+import { upcomingOpps, type OppRef } from '../Home/Cards';
 import { GoalDialog } from '../Home/GoalDialog';
-import { MilestoneDialog } from '../Home/MilestoneDialog';
 import { TouchpointDialog } from '../Home/TouchpointDialog';
+import { FindDialog, OppDetailsDialog } from '../Plan/Opportunities';
 import {
   buckets,
   dateLabel,
@@ -28,23 +29,31 @@ import {
 } from './analyticsData';
 import '../Home/home.css';
 import './analytics.css';
+import { joinMeta, metaParts } from '../../lib/meta';
 
-const DAYS: Record<Timeframe, number> = { 'Last 7 Days': 7, 'Last 28 Days': 28, 'Last 60 Days': 60, 'Last 365 Days': 365, Custom: 14 };
+const DAYS: Record<Timeframe, number> = { 'Last 7 days': 7, 'Last 28 days': 28, 'Last 60 days': 60, 'Last 365 days': 365, Custom: 14 };
 
-type Open = { kind: 'goal'; goal: Goal } | { kind: 'milestone'; milestone: Milestone } | { kind: 'touchpoint'; t: Touchpoint } | null;
+type Open =
+  | { kind: 'goal'; goal: Goal }
+  | { kind: 'opp'; opp: OppRef }
+  | { kind: 'find'; what: OppRef['kind'] }
+  | { kind: 'touchpoint'; t: Touchpoint }
+  | null;
 
 const LEGEND = [
   { label: 'Steam Wishlists', color: SERIES.wishlists },
   { label: 'Discord Members', color: SERIES.members },
-  { label: 'Touchpoints', color: SERIES.touchpoints },
+  // Analytics calls touchpoints "Activities".
+  { label: 'Activities', color: SERIES.touchpoints },
   { label: 'Traffic', color: SERIES.traffic },
 ];
 
 function LinkButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="btn btn--link t-btn" onClick={onClick}>
+    // Both uses open another page (Connect), so the text is underlined like a hyperlink.
+    <button type="button" className="btn btn--link link-nav t-btn" onClick={onClick}>
       {label}
-      <Icon name="arrow-right-18" size={18} />
+      <Icon name="arrow-right-18" size={18} tint />
     </button>
   );
 }
@@ -64,14 +73,15 @@ function Placeholder({ onClick }: { onClick: () => void }) {
 function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: Open) => void }) {
   const { state } = useStore();
   const navigate = useNavigate();
-  const goals = [...state.goals].filter((g) => !g.completedAt).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
-  const milestones = [...state.milestones].filter((m) => daysFromToday(m.date) >= 0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  const goals = [...state.goals].filter((g) => !g.completedAt).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')).slice(0, 3);
+  // Milestones were removed with Figma v5: the overview shows the next events and funds instead.
+  const opps = upcomingOpps(state).slice(0, 3);
   const updates = [...state.touchpoints].sort((a, b) => b.date.localeCompare(a.date) || (a.hoursAgo ?? 24) - (b.hoursAgo ?? 24)).slice(0, 4);
 
   const head = (title: string, link: string, to: string) => (
     <div className="ov-section__head">
       <h3 className="t-h4 c-1">{title}</h3>
-      <button type="button" className="ov-link t-btn" onClick={() => navigate(to)}>
+      <button type="button" className="ov-link link-nav t-btn" onClick={() => navigate(to)}>
         {link}
       </button>
     </div>
@@ -88,14 +98,14 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
 
       <div className="ov-scroll">
       <section className="ov-section">
-        {head('Goals', 'View all', '/plan')}
+        {head('Goals', 'View all', '/plan#goals')}
         {goals.length === 0
           ? [0, 1, 2].map((i) => <Placeholder key={i} onClick={() => navigate('/plan')} />)
           : goals.map((g) => (
               <button type="button" key={g.id} className="ov-card" onClick={() => onOpen({ kind: 'goal', goal: g })}>
-                <span className="ov-date">
-                  <span>{monthTag(g.due)}</span>
-                  <b>{String(dayOfMonth(g.due)).padStart(2, '0')}</b>
+                <span className={`ov-date ${g.due && daysFromToday(g.due) <= 7 ? 'ov-date--soon' : ''}`}>
+                  <span>{g.due ? monthTag(g.due) : 'NO'}</span>
+                  <b>{g.due ? dayOfMonth(g.due) : 'DATE'}</b>
                 </span>
                 <span className="ov-card__text">
                   <span className="t-btn c-1 ov-ellipsis">{g.title}</span>
@@ -109,28 +119,29 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
       </section>
 
       <section className="ov-section">
-        {head('Next Milestone', 'View all', '/plan')}
-        {milestones.length === 0
+        {head('Events & Funds', 'View all', '/plan#events-funds')}
+        {opps.length === 0
           ? [0, 1, 2].map((i) => <Placeholder key={i} onClick={() => navigate('/plan')} />)
-          : milestones.map((m) => (
-              <button type="button" key={m.id} className="ov-card" onClick={() => onOpen({ kind: 'milestone', milestone: m })}>
-                <span className="ov-date">
-                  <span>{monthTag(m.date)}</span>
-                  <b>{dayOfMonth(m.date)}</b>
-                </span>
-                <span className="ov-card__text">
-                  <span className="t-btn c-1 ov-ellipsis">{m.title}</span>
-                  <span className="t-body-2 c-2 ov-ellipsis">
-                    {m.type} • {m.channel}
+          : opps.map((o) => {
+              const days = daysFromToday(o.date);
+              return (
+                <button type="button" key={o.kind + o.id} className="ov-card" onClick={() => onOpen({ kind: 'opp', opp: { kind: o.kind, id: o.id } })}>
+                  <span className={`ov-date ${days <= 7 ? 'ov-date--soon' : ''}`}>
+                    <span>{monthTag(o.date)}</span>
+                    <b>{dayOfMonth(o.date)}</b>
                   </span>
-                </span>
-                <span className="t-btn c-2 nowrap">in {daysFromToday(m.date)}d</span>
-              </button>
-            ))}
+                  <span className="ov-card__text">
+                    <span className="t-btn c-1 ov-ellipsis">{o.title}</span>
+                    <span className="t-body-2 c-2 ov-ellipsis">{joinMeta(o.kind === 'event' ? 'Event' : 'Fund', o.kind === 'event' ? o.where : o.org)}</span>
+                  </span>
+                  <span className="t-btn c-2 nowrap">{days === 0 ? 'Today' : days < 0 ? 'Now' : `in ${days}d`}</span>
+                </button>
+              );
+            })}
       </section>
 
       <section className="ov-section">
-        {head('Updates', 'LU: 30m', '/plan')}
+        {head('Activity Feed', 'View all', '/plan#activity-feed')}
         {updates.length === 0
           ? [0, 1].map((i) => <Placeholder key={i} onClick={() => navigate('/connect')} />)
           : updates.map((t) => (
@@ -139,11 +150,11 @@ function OverviewPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (o: O
                   <Icon name={THUMB[t.thumb]} size={20} />
                 </span>
                 <span className="ov-card__text">
-                  <span className="t-overview-header c-2 pre">{`${t.kind.toUpperCase()}  •  ${t.platform.toUpperCase()}`}</span>
+                  <span className="t-overview-header c-2 pre">{joinMeta(t.kind.toUpperCase(), t.platform.toUpperCase())}</span>
                   <span className="t-btn c-1 ov-ellipsis">{t.title}</span>
-                  <span className="t-sub2 c-2 ov-ellipsis">{t.stats.split('•').slice(0, 2).join('•')}</span>
+                  <span className="t-sub2 c-2 ov-ellipsis">{joinMeta(...metaParts(t.stats).slice(0, 2))}</span>
                 </span>
-                <span className="t-btn c-2 nowrap">{formatAgo(t.date, t.hoursAgo).replace('Yesterday', '1d ago')}</span>
+                <span className="t-btn c-2 nowrap">{formatAgo(t.date, t.hoursAgo)}</span>
               </button>
             ))}
       </section>
@@ -164,11 +175,11 @@ function TouchpointCard({ tps, left, onOpen }: { tps: Touchpoint[]; left: boolea
             <Icon name={THUMB[t.thumb]} size={20} />
           </span>
           <span className="tp-card__text">
-            <span className="t-overview-header c-2 pre ov-ellipsis">{`${t.kind.toUpperCase()}  •  ${t.platform.toUpperCase()}`}</span>
+            <span className="t-overview-header c-2 pre ov-ellipsis">{joinMeta(t.kind.toUpperCase(), t.platform.toUpperCase())}</span>
             <span className="t-btn c-1 ov-ellipsis">{t.title}</span>
-            <span className="t-sub2 c-2 ov-ellipsis">{t.stats.split('•').slice(0, 2).join('•')}</span>
+            <span className="t-sub2 c-2 ov-ellipsis">{joinMeta(...metaParts(t.stats).slice(0, 2))}</span>
           </span>
-          <span className="t-sub2 c-2 nowrap">{formatAgo(t.date, t.hoursAgo).replace('Yesterday', '1d ago')}</span>
+          <span className="t-sub2 c-2 nowrap">{formatAgo(t.date, t.hoursAgo)}</span>
         </button>
       ))}
     </div>
@@ -216,7 +227,7 @@ function Graph({
               for (let s = 0; s < Math.round(b.tt / (unit * TRAFFIC_SCALE)); s++) squares.push(SERIES.traffic);
             }
             const rows = [
-              { k: 'Touchpoints', v: String(b.tp), c: SERIES.touchpoints, on: show.tp },
+              { k: 'Activities', v: String(b.tp), c: SERIES.touchpoints, on: show.tp },
               { k: 'Traffic', v: b.tt.toLocaleString('en-US'), c: '#9aa2ae', on: true },
               { k: 'Wishlists', v: b.wl.toLocaleString('en-US'), c: SERIES.wishlists, on: show.wl },
               { k: 'Discord members', v: b.dm.toLocaleString('en-US'), c: SERIES.members, on: show.dm },
@@ -297,8 +308,11 @@ function MetricCard({ m, filtered }: { m: MetricCardData; filtered?: boolean }) 
         <span className="t-h2 c-1 kpi-card__number">{m.value}</span>
       </div>
       <div className="m-card__foot">
-        <p className={`t-body nowrap ${m.positive && !filtered ? 'c-positive' : 'c-2'}`}>{m.change}</p>
-        <p className="t-body-2 c-2 nowrap">{m.lu} ago</p>
+        <p className={`t-body nowrap ${filtered || m.tone === 'flat' ? 'c-2' : m.tone === 'up' ? 'c-positive' : 'c-negative'}`}>
+          {m.tone === 'up' ? '▲ ' : m.tone === 'down' ? '▼ ' : ''}
+          {m.change}
+        </p>
+        <p className="t-body-2 c-2 nowrap">{`${m.lu} ago`}</p>
       </div>
     </div>
   );
@@ -309,7 +323,7 @@ export function AnalyticsPage() {
   const navigate = useNavigate();
   // The Overview sidebar starts collapsed; the chevron tab opens it.
   const [overview, setOverview] = useState(false);
-  const [timeframe, setTimeframe] = useState<Timeframe>('Last 7 Days');
+  const [timeframe, setTimeframe] = useState<Timeframe>('Last 7 days');
   const [hidden, setHidden] = useState<FilterId[]>([]);
   // Key Metrics collapses like the sections below, but starts open.
   const [openSections, setOpenSections] = useState<string[]>(['key']);
@@ -322,7 +336,9 @@ export function AnalyticsPage() {
   const data = useMemo(() => buckets(state, empty ? 28 : days), [state, days, empty]);
   const tpHidden = (['tiktok', 'youtube', 'events', 'press'] as FilterId[]).every((f) => hidden.includes(f));
   const show = { tp: !tpHidden, wl: !hidden.includes('wishlists'), dm: !hidden.includes('members') };
-  const metrics = keyMetrics(state, days);
+  // "last 7 days", or the custom window's length.
+  const rangeLabel = timeframe === 'Custom' ? `last ${days} days` : timeframe.toLowerCase();
+  const metrics = keyMetrics(state, days, rangeLabel);
   const isFiltered = (series?: string) =>
     (series === 'wishlists' && !show.wl) || (series === 'members' && !show.dm) || (series === 'touchpoints' && !show.tp);
   const toggle = (id: FilterId) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
@@ -364,10 +380,10 @@ export function AnalyticsPage() {
                     <Popover
                       menuClassName="menu menu--list range-menu an-range-menu"
                       trigger={({ open: o, toggle: t }) => (
-                        <button type="button" className="range-btn" aria-expanded={o} onClick={t}>
-                          <Icon name="calendar" size={16} tint />
+                        <button type="button" className="btn btn--outline date-filter" aria-expanded={o} onClick={t}>
+                          <Icon name="calendar-16" size={16} tint />
                           <span className="t-btn">{timeframe}</span>
-                          <Icon name="chevron-down" size={16} tint />
+                          <Icon name="filter-chevron" size={18} tint />
                         </button>
                       )}
                     >
@@ -418,9 +434,7 @@ export function AnalyticsPage() {
                     </Popover>
                   </>
                 )}
-                <button type="button" className="btn btn--primary t-btn" onClick={() => navigate('/connect')}>
-                  {'New Touchpoint + '}
-                </button>
+                <LinkButton label="View connections" onClick={() => navigate('/connect')} />
               </div>
             </div>
 
@@ -457,7 +471,7 @@ export function AnalyticsPage() {
           </section>
 
           {!empty &&
-            sections(state, days).map((s) => {
+            sections(state, days, rangeLabel).map((s) => {
               const isOpen = openSections.includes(s.id);
               return (
                 <section key={s.id} className="card an-section">
@@ -491,7 +505,10 @@ export function AnalyticsPage() {
       </main>
 
       {open?.kind === 'goal' && <GoalDialog key={open.goal.id} goal={open.goal} onClose={() => setOpen(null)} />}
-      {open?.kind === 'milestone' && <MilestoneDialog key={open.milestone.id} milestone={open.milestone} onClose={() => setOpen(null)} />}
+      {open?.kind === 'opp' && (
+        <OppDetailsDialog opp={open.opp} onClose={() => setOpen(null)} onViewMore={(what) => setOpen({ kind: 'find', what })} />
+      )}
+      {open?.kind === 'find' && <FindDialog kind={open.what} onClose={() => setOpen(null)} />}
       {open?.kind === 'touchpoint' && <TouchpointDialog touchpoint={open.t} onClose={() => setOpen(null)} />}
     </AppLayout>
   );

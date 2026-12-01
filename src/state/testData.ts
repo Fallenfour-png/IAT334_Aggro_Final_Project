@@ -1,5 +1,6 @@
 import { addDays, TODAY } from '../lib/dates';
 import type { AppState, ConnectionId, Funnel, Milestone, Touchpoint } from './types';
+import { SEP } from '../lib/meta';
 
 /**
  * Test data for a game that finished onboarding: numbers for every connected platform,
@@ -51,19 +52,19 @@ const TOUCHPOINTS: Partial<Record<ConnectionId, Template[]>> = {
     (game, r) => {
       const views = r.int(8000, 42000);
       const wl = Math.round(views * r.int(12, 22) / 10000);
-      return { kind: 'Short-form', platform: 'TikTok', title: `“${game} in 15 seconds”`, stats: `${fmt(views)} views  •  ${fmt(Math.round(views * 0.07))} likes  •  +${wl} wishlists attributed`, thumb: 'video', wishlists: wl };
+      return { kind: 'Short-form', platform: 'TikTok', title: `“${game} in 15 seconds”`, stats: `${fmt(views)} views${SEP}${fmt(Math.round(views * 0.07))} likes${SEP}+${wl} wishlists attributed`, thumb: 'video', wishlists: wl };
     },
     (_game, r) => {
       const views = r.int(3000, 18000);
       const wl = Math.round(views * r.int(8, 16) / 10000);
-      return { kind: 'Short-form', platform: 'TikTok', title: '“POV: your first boss fight”', stats: `${fmt(views)} views  •  ${fmt(Math.round(views * 0.06))} likes  •  +${wl} wishlists attributed`, thumb: 'video', wishlists: wl };
+      return { kind: 'Short-form', platform: 'TikTok', title: '“POV: your first boss fight”', stats: `${fmt(views)} views${SEP}${fmt(Math.round(views * 0.06))} likes${SEP}+${wl} wishlists attributed`, thumb: 'video', wishlists: wl };
     },
   ],
   youtube: [
     (game, r) => {
       const views = r.int(1200, 9000);
       const wl = Math.round(views * r.int(30, 60) / 10000);
-      return { kind: 'Devlog', platform: 'YouTube', title: `Devlog #1: building ${game}`, stats: `${fmt(views)} views  •  ${fmt(Math.round(views * 0.05))} likes  •  +${wl} wishlists attributed`, thumb: 'megaphone', wishlists: wl };
+      return { kind: 'Devlog', platform: 'YouTube', title: `Devlog #1: building ${game}`, stats: `${fmt(views)} views${SEP}${fmt(Math.round(views * 0.05))} likes${SEP}+${wl} wishlists attributed`, thumb: 'megaphone', wishlists: wl };
     },
   ],
   steam: [
@@ -75,13 +76,13 @@ const TOUCHPOINTS: Partial<Record<ConnectionId, Template[]>> = {
   discord: [
     (_game, r) => {
       const joined = r.int(18, 70);
-      return { kind: 'Community', platform: 'Discord', title: 'Playtest sign-ups opened in #announcements', stats: `${r.int(60, 260)} reactions  •  +${joined} members joined`, thumb: 'community', wishlists: 0 };
+      return { kind: 'Community', platform: 'Discord', title: 'Playtest sign-ups opened in #announcements', stats: `${r.int(60, 260)} reactions${SEP}+${joined} members joined`, thumb: 'community', wishlists: 0 };
     },
   ],
   itch: [
     (game, r) => {
       const views = r.int(400, 2600);
-      return { kind: 'Storefront', platform: 'itch.io', title: `${game} jam build uploaded`, stats: `${fmt(views)} page views  •  ${fmt(Math.round(views * 0.18))} downloads`, thumb: 'storefront', wishlists: 0 };
+      return { kind: 'Storefront', platform: 'itch.io', title: `${game} jam build uploaded`, stats: `${fmt(views)} page views${SEP}${fmt(Math.round(views * 0.18))} downloads`, thumb: 'storefront', wishlists: 0 };
     },
   ],
 };
@@ -154,7 +155,7 @@ export function withTestData(s: AppState): AppState {
       ? {
           ...s.project,
           tags: ['Active Push'],
-          tagline: `Marketing campaign  ·  ${channels.length > 1 ? `${channels.slice(0, -1).join(', ')} & ${channels[channels.length - 1]}` : channels[0]}`,
+          tagline: `Marketing campaign${SEP}${channels.length > 1 ? `${channels.slice(0, -1).join(', ')} & ${channels[channels.length - 1]}` : channels[0]}`,
         }
       : s.project;
 

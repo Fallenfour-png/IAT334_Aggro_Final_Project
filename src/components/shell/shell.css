@@ -29,6 +29,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background-color 120ms ease;
+}
+.sidebar-project:hover {
+  background: var(--accent-hover);
 }
 
 .sidebar-nav {
@@ -71,26 +75,20 @@
 .nav-item .icon-active {
   opacity: 0;
 }
-.nav-item:hover:not(.is-muted),
+.nav-item:hover,
 .nav-item.is-selected {
   color: var(--text-accent);
 }
-.nav-item:hover:not(.is-muted) .icon-active,
+.nav-item:hover .icon-active,
 .nav-item.is-selected .icon-active {
   opacity: 1;
 }
-.nav-item:hover:not(.is-muted) .icon-default,
+.nav-item:hover .icon-default,
 .nav-item.is-selected .icon-default {
   opacity: 0;
 }
 .nav-item.is-selected {
   background: var(--accent-tint);
-}
-.nav-item.is-muted {
-  color: #b5b9c0;
-}
-.nav-item.is-muted .icon-default {
-  opacity: 0.45;
 }
 
 /* ---------- Topbar (Figma "Color Topbar", 64px) ---------- */
@@ -229,6 +227,11 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+/* The second line wraps under itself when it's long. */
+.notification-meta {
+  white-space: pre-wrap;
 }
 
 .notification-dot {

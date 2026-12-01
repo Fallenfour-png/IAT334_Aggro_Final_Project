@@ -1,34 +1,35 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { parseDate, TODAY } from '../../lib/dates';
-import { Icon } from '../../lib/icons';
 import { AppLayout } from '../../components/shell/AppLayout';
 import { useStore } from '../../state/store';
-import type { Goal, Milestone } from '../../state/types';
+import type { Goal } from '../../state/types';
+import { GoalsCard, TouchpointsCard } from '../Home/Cards';
 import { GoalDialog } from '../Home/GoalDialog';
-import { MilestoneDialog } from '../Home/MilestoneDialog';
-import { CalendarCard, MilestoneHero } from './HeroAndCalendar';
+import { TouchpointDialog } from '../Home/TouchpointDialog';
+import { CalendarCard, NextUpHero } from './HeroAndCalendar';
 import { EventsSection, FindDialog, FundsSection, OppDetailsDialog, type Opp } from './Opportunities';
-import { nextMilestone, type CalItem } from './planData';
-import { PlanMilestones, PlanTouchpoints } from './PlanLists';
+import { type CalItem } from './planData';
 import '../Home/home.css';
 import './plan.css';
 
 type Open =
-  | { kind: 'milestone'; milestone?: Milestone; date?: string }
   | { kind: 'goal'; goal?: Goal; date?: string }
   | { kind: 'opp'; opp: Opp }
   | { kind: 'find'; what: 'fund' | 'event'; date?: string }
+  | { kind: 'touchpoint'; id: string }
   | null;
 
+/** Figma "Planner v5 · P1 Default" (3985:73977). */
 export function PlanPage() {
   const { state } = useStore();
   const today = parseDate(TODAY);
   const [view, setView] = useState({ year: today.getUTCFullYear(), month: today.getUTCMonth() });
   const [selected, setSelected] = useState<string[]>([]);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
-  const upcoming = nextMilestone(state);
+  const touchpoint = open?.kind === 'touchpoint' ? state.touchpoints.find((t) => t.id === open.id) : undefined;
 
   /** "Date link to Calendar": jump the calendar to that day and highlight it. */
   const showOnCalendar = (iso: string) => {
@@ -41,10 +42,7 @@ export function PlanPage() {
   };
 
   const openItem = (item: CalItem) => {
-    if (item.kind === 'milestone') {
-      const m = state.milestones.find((x) => x.id === item.refId);
-      if (m) setOpen({ kind: 'milestone', milestone: m });
-    } else if (item.kind === 'goal') {
+    if (item.kind === 'goal') {
       const g = state.goals.find((x) => x.id === item.refId);
       if (g) setOpen({ kind: 'goal', goal: g });
     } else {
@@ -53,21 +51,18 @@ export function PlanPage() {
   };
 
   return (
-    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Plan' }]}>
+    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Planner' }]}>
       <main className="page">
-        <div className="plan-title-row">
-          <h1 className="t-h2" style={{ color: '#000' }}>
-            Upcoming Milestone
-          </h1>
-          {upcoming && (
-            <button type="button" className="btn btn--outline t-btn edit-ms-btn" onClick={() => setOpen({ kind: 'milestone', milestone: upcoming })}>
-              Edit Milestone
-              <Icon name="edit-14" size={14} tint />
-            </button>
-          )}
-        </div>
+        <h1 className="t-h2" style={{ color: '#000' }}>
+          Planner
+        </h1>
 
-        <MilestoneHero milestone={upcoming} onPickDate={showOnCalendar} onAddMilestone={() => setOpen({ kind: 'milestone' })} />
+        <NextUpHero
+          onPickDate={showOnCalendar}
+          onFind={(what) => setOpen({ kind: 'find', what })}
+          onOpenGoal={(goal) => setOpen({ kind: 'goal', goal })}
+          onAddGoal={() => setOpen({ kind: 'goal' })}
+        />
 
         <div className="plan-grid">
           <CalendarCard
@@ -77,34 +72,27 @@ export function PlanPage() {
             onView={setView}
             onOpenItem={openItem}
             onAdd={(kind, date) => {
-              if (kind === 'milestone') setOpen({ kind: 'milestone', date });
-              else if (kind === 'goal') setOpen({ kind: 'goal', date });
+              if (kind === 'goal') setOpen({ kind: 'goal', date });
               else setOpen({ kind: 'find', what: kind, date });
             }}
           />
-          <div className="plan-side">
+          <div className="plan-side" id="events-funds">
             <FundsSection onOpen={(opp) => setOpen({ kind: 'opp', opp })} onFind={() => setOpen({ kind: 'find', what: 'fund' })} />
             <EventsSection onOpen={(opp) => setOpen({ kind: 'opp', opp })} onFind={() => setOpen({ kind: 'find', what: 'event' })} />
           </div>
         </div>
 
         <div className="dash-row">
-          <PlanMilestones
-            expanded={expanded}
-            onExpand={setExpanded}
-            onAdd={() => setOpen({ kind: 'milestone' })}
-            onEdit={(milestone) => setOpen({ kind: 'milestone', milestone })}
-          />
-          <PlanTouchpoints />
+          <GoalsCard variant="plan" onAdd={() => setOpen({ kind: 'goal' })} onOpen={(goal) => setOpen({ kind: 'goal', goal })} />
+          {/* Same Activity Feed as Home: rows open the touchpoint overlay. */}
+          <TouchpointsCard id="activity-feed" onAdd={() => navigate('/connect')} onOpen={(t) => setOpen({ kind: 'touchpoint', id: t.id })} />
         </div>
       </main>
 
-      {open?.kind === 'milestone' && (
-        <MilestoneDialog key={open.milestone?.id ?? `new-${open.date ?? ''}`} milestone={open.milestone} defaultDate={open.date} onClose={close} />
-      )}
       {open?.kind === 'goal' && <GoalDialog key={open.goal?.id ?? `new-${open.date ?? ''}`} goal={open.goal} defaultDate={open.date} onClose={close} />}
-      {open?.kind === 'opp' && <OppDetailsDialog opp={open.opp} onClose={close} />}
-      {open?.kind === 'find' && <FindDialog kind={open.what} date={open.date} onClose={close} />}
+      {open?.kind === 'opp' && <OppDetailsDialog opp={open.opp} onClose={close} onViewMore={(what) => setOpen({ kind: 'find', what })} />}
+      {touchpoint && <TouchpointDialog touchpoint={touchpoint} onClose={close} />}
+      {open?.kind === 'find' && <FindDialog key={`${open.what}-${open.date ?? ''}`} kind={open.what} date={open.date} onClose={close} />}
     </AppLayout>
   );
 }

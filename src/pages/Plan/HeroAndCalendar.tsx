@@ -1,92 +1,107 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { daysFromToday, formatNumber, parseDate, TODAY } from '../../lib/dates';
+import { daysFromToday, formatNumber, monthCells, MONTHS_LONG, parseDate, TODAY } from '../../lib/dates';
 import { Icon } from '../../lib/icons';
 import { useClickOutside } from '../../lib/useClickOutside';
-import { goalPercent } from '../../state/selectors';
+import { goalCurrent, goalPercent, goalStatus } from '../../state/selectors';
 import { useStore } from '../../state/store';
-import type { Milestone } from '../../state/types';
-import {
-  CAL_KINDS,
-  barTone,
-  calendarItems,
-  dayHeading,
-  KIND_COLOR,
-  longDate,
-  METRIC_LABEL,
-  milestoneGoalStatus,
-  metricCurrent,
-  monthCells,
-  MONTHS_LONG,
-  type CalItem,
-  type CalKind,
-} from './planData';
+import type { Goal, GoalType } from '../../state/types';
+import { CAL_KINDS, barTone, calendarItems, dayHeading, KIND_COLOR, longDate, nextUp, progressGoals, type CalItem, type CalKind } from './planData';
+import { SEP } from '../../lib/meta';
 
-/* ---------------- Upcoming milestone hero ---------------- */
+/* ---------------- Next up hero (Figma Planner v5) ---------------- */
 
-export function MilestoneHero({ milestone, onPickDate, onAddMilestone }: { milestone?: Milestone; onPickDate: (iso: string) => void; onAddMilestone: () => void }) {
+const PILL: Record<GoalType, string> = {
+  'Steam wishlists': 'Steam Wishlist',
+  'Discord members': 'Discord Members',
+  'Patreon members': 'Patreon Members',
+  'Press features': 'Press Features',
+  'Short-form videos': 'Short-form Videos',
+  'Newsletter subscribers': 'Newsletter Subs',
+  Custom: 'Custom',
+};
+
+export function NextUpHero({
+  onPickDate,
+  onFind,
+  onOpenGoal,
+  onAddGoal,
+}: {
+  onPickDate: (iso: string) => void;
+  onFind: (kind: 'event' | 'fund') => void;
+  onOpenGoal: (g: Goal) => void;
+  onAddGoal: () => void;
+}) {
   const { state } = useStore();
+  const next = nextUp(state);
+  const goals = progressGoals(state);
+  const days = next ? daysFromToday(next.date) : 0;
 
-  if (!milestone) {
-    return (
-      <section className="hero">
-        <div className="hero__left">
-          <p className="hero-heading">No milestone</p>
-          <p className="t-body-2 hero-sub">Pick your next big date, like a demo submission or launch, and we’ll count down to it.</p>
-          <button type="button" className="btn btn--primary t-btn" style={{ alignSelf: 'flex-start' }} onClick={onAddMilestone}>
-            {'Set milestone + '}
-          </button>
-        </div>
-        <div className="hero__right">
-          <p className="hero-heading">Goal for upcoming milestone</p>
-          <div className="hero-empty-goals">
-            <p className="t-h4 c-1">No goals for this milestone yet</p>
-            <p className="t-body-2 c-2">Goals you add will show their progress here.</p>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  const days = daysFromToday(milestone.date);
   return (
     <section className="hero">
       <div className="hero__left">
-        <p className="hero-heading">{milestone.title}</p>
-        <div className="hero-count">
-          <span className="hero-count__num">{days}</span>
-          <span className="hero-count__days">{days === 1 ? 'Day' : 'Days'}</span>
-        </div>
-        <button type="button" className="hero-date" onClick={() => onPickDate(milestone.date)}>
-          {longDate(milestone.date)}
-        </button>
+        {next ? (
+          <>
+            <p className="hero-heading">{`Next up: ${next.name}`}</p>
+            <div className="hero-count">
+              {days === 0 ? (
+                <span className="hero-count__num">Today</span>
+              ) : (
+                <>
+                  <span className="hero-count__num">{days}</span>
+                  <span className="hero-count__days">{days === 1 ? 'Day' : 'Days'}</span>
+                </>
+              )}
+            </div>
+            <button type="button" className="hero-date" onClick={() => onPickDate(next.date)}>
+              {longDate(next.date)}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="hero-heading">Nothing coming up</p>
+            <p className="t-body-2 hero-sub">Add an event or a fund and we’ll count down to it.</p>
+            <div className="hero-actions">
+              <button type="button" className="btn btn--primary t-btn" onClick={() => onFind('event')}>
+                {'Find events + '}
+              </button>
+              <button type="button" className="btn btn--outline t-btn" onClick={() => onFind('fund')}>
+                Find funds
+              </button>
+            </div>
+          </>
+        )}
       </div>
       <div className="hero__right">
-        <p className="hero-heading">Goal for upcoming milestone</p>
-        {milestone.goals.length === 0 ? (
+        <p className="hero-heading">Goal progress</p>
+        {goals.length === 0 ? (
           <div className="hero-empty-goals">
-            <p className="t-h4 c-1">No goals for this milestone yet</p>
+            <p className="t-h4 c-1">No goals in progress</p>
             <p className="t-body-2 c-2">Goals you add will show their progress here.</p>
+            <button type="button" className="btn btn--link t-btn" onClick={onAddGoal}>
+              Add a goal
+              <Icon name="arrow-right-18" size={18} tint />
+            </button>
           </div>
         ) : (
           <div className="hero-goals">
-            {milestone.goals.map((g, i) => {
-              const current = metricCurrent(state, g);
+            {goals.map((g) => {
+              const current = goalCurrent(state, g);
               const pct = goalPercent(current, g.target);
               return (
-                <div className="hero-goal" key={`${g.metric}-${i}`}>
-                  <span className="hero-pill">{METRIC_LABEL[g.metric]}</span>
-                  <div className="hero-value">
+                <button type="button" className="hero-goal" key={g.id} title={g.title} onClick={() => onOpenGoal(g)}>
+                  <span className="hero-pill">{PILL[g.type]}</span>
+                  <span className="hero-value">
                     <span className="hero-value__num">{formatNumber(current)}</span>
                     <span className="hero-value__of">/ {formatNumber(g.target)}</span>
-                  </div>
-                  <div className="hero-bar">
-                    <span className={barTone(milestoneGoalStatus(state, g, milestone.date))} style={{ width: `${pct}%` }} />
-                  </div>
-                  <div className="hero-foot">
+                  </span>
+                  <span className="hero-bar">
+                    <span className={barTone(goalStatus(state, g))} style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="hero-foot">
                     <span>{pct}% done</span>
-                    <span>{pct >= 100 ? 'Reached' : `${formatNumber(g.target - current)} to go`}</span>
-                  </div>
-                </div>
+                    <span>{`${formatNumber(Math.max(0, g.target - current))} to go`}</span>
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -137,6 +152,22 @@ export function CalendarCard({
     <section className="card cal-card" id="plan-calendar">
       <div className="cal-head">
         <MonthPicker view={view} onView={onView} />
+        <div className="cal-head__right">
+        {awayFromToday && (
+          <button
+            type="button"
+            className="btn btn--outline t-btn back-today"
+            onClick={() => {
+              const t = parseDate(TODAY);
+              onView({ year: t.getUTCFullYear(), month: t.getUTCMonth() });
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2V4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20C7.58172 20 4 16.4183 4 12C4 9.25022 5.38734 6.82447 7.50024 5.38451L7.5 8H9.5V2L3.5 2V4L5.99918 3.99989C3.57075 5.82434 2 8.72873 2 12Z" />
+            </svg>
+            Back to today
+          </button>
+        )}
         <div className="cal-nav" role="group" aria-label="Change month">
           <button type="button" className="has-tip" aria-label="Previous month" onClick={() => shift(-1)}>
             <Icon name="chevron-right" size={20} className="flip-x" tint />
@@ -147,6 +178,7 @@ export function CalendarCard({
             <span className="tip">Next Month</span>
           </button>
         </div>
+        </div>
       </div>
       <div className="cal-weekdays">
         {WEEKDAY_HEADERS.map((d) => (
@@ -155,7 +187,7 @@ export function CalendarCard({
           </p>
         ))}
       </div>
-      <div className={`cal-grid-wrap ${awayFromToday ? 'is-away' : ''}`}>
+      <div className="cal-grid-wrap">
       <div className="cal-grid">
         {cells.map(({ iso, inMonth }, idx) => {
           const dayItems = inMonth ? byDay.get(iso) ?? [] : [];
@@ -198,6 +230,7 @@ export function CalendarCard({
               selected={isSel}
               isToday={iso === TODAY}
               alignRight={idx % 7 >= 4}
+              below={idx < 14}
               onToggle={() => onSelect(isSel ? [] : [iso])}
               onClose={() => onSelect([])}
               onOpenItem={onOpenItem}
@@ -211,21 +244,6 @@ export function CalendarCard({
           );
         })}
       </div>
-        {awayFromToday && (
-          <button
-            type="button"
-            className="back-today"
-            onClick={() => {
-              const t = parseDate(TODAY);
-              onView({ year: t.getUTCFullYear(), month: t.getUTCMonth() });
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2V4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20C7.58172 20 4 16.4183 4 12C4 9.25022 5.38734 6.82447 7.50024 5.38451L7.5 8H9.5V2L3.5 2V4L5.99918 3.99989C3.57075 5.82434 2 8.72873 2 12Z" />
-            </svg>
-            Back to today
-          </button>
-        )}
       </div>
 
       <div className="legend">
@@ -242,9 +260,7 @@ export function CalendarCard({
 
 /* ---------------- Day cell with hover / selected preview ---------------- */
 
-const KIND_TAG: Record<CalKind, string> = { milestone: 'MILESTONE', goal: 'GOAL', event: 'EVENT', fund: 'FUND' };
 const ADD_OPTIONS: { kind: CalKind; label: string }[] = [
-  { kind: 'milestone', label: 'Milestone' },
   { kind: 'goal', label: 'Goal' },
   { kind: 'event', label: 'Event' },
   { kind: 'fund', label: 'Fund' },
@@ -256,6 +272,7 @@ function DayCell({
   selected,
   isToday,
   alignRight,
+  below,
   onToggle,
   onClose,
   onOpenItem,
@@ -267,6 +284,8 @@ function DayCell({
   selected: boolean;
   isToday: boolean;
   alignRight: boolean;
+  /** Top two rows: open below the day so the card doesn't cover the month header. */
+  below: boolean;
   onToggle: () => void;
   onClose: () => void;
   onOpenItem: (item: CalItem) => void;
@@ -303,14 +322,9 @@ function DayCell({
       </button>
 
       {showPreview && (
-        <div className={`day-pop ${alignRight ? 'day-pop--right' : ''}`}>
+        <div className={`day-pop ${alignRight ? 'day-pop--right' : ''} ${below ? 'day-pop--below' : ''}`}>
           <div className="day-pop__card" role="dialog" aria-label={dayHeading(iso)}>
-            <div className="day-pop__head">
-              <p className="day-pop__title">{dayPopHeading(iso)}</p>
-              <p className="day-pop__count">
-                {items.length} {items.length === 1 ? 'item' : 'items'}
-              </p>
-            </div>
+            <p className="day-pop__title">{dayHeading(iso)}</p>
             {items.length === 0 ? (
               <p className="day-pop__none">Nothing on this day yet.</p>
             ) : (
@@ -320,15 +334,14 @@ function DayCell({
                     type="button"
                     key={i.kind + i.refId}
                     className="day-pop__item"
-                    style={{ borderLeftColor: KIND_COLOR[i.kind] }}
+                    title={i.sub}
                     onClick={() => {
                       closeAll();
                       onOpenItem(i);
                     }}
                   >
-                    <span className="day-pop__kind">{KIND_TAG[i.kind]}</span>
+                    <span className="legend-dot" style={{ background: KIND_COLOR[i.kind] }} />
                     <span className="day-pop__label">{i.label}</span>
-                    <span className="day-pop__sub">{i.sub}</span>
                   </button>
                 ))}
               </div>
@@ -367,13 +380,6 @@ function DayCell({
   );
 }
 
-/** "Wed, Aug 12" */
-function dayPopHeading(iso: string): string {
-  const d = parseDate(iso);
-  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
-  return `${wd}, ${MONTHS_LONG[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
-}
-
 /* ---------------- Month / year picker ---------------- */
 
 const PICK_YEARS = Array.from({ length: 9 }, (_, i) => parseDate(TODAY).getUTCFullYear() - 3 + i);
@@ -407,7 +413,7 @@ function MonthPicker({ view, onView }: { view: { year: number; month: number }; 
         }}
       >
         <h2 className="t-h2">
-          {MONTHS_LONG[view.month]} , {view.year}
+          {MONTHS_LONG[view.month]}, {view.year}
         </h2>
         <Icon name="chevron-down" size={20} className={open ? 'rotate-180' : ''} />
       </button>
@@ -423,7 +429,7 @@ function MonthPicker({ view, onView }: { view: { year: number; month: number }; 
             ))}
           </div>
           <div className="month-pick__months">
-            <p className="month-pick__label">MONTH · {year}</p>
+            <p className="month-pick__label">MONTH{SEP}{year}</p>
             <div className="month-pick__grid">
               {MONTHS_LONG.map((m, i) => {
                 const isView = year === view.year && i === view.month;

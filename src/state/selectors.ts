@@ -1,4 +1,5 @@
 import { daysFromToday, formatNumber, formatShort, TODAY } from '../lib/dates';
+import { joinMeta } from '../lib/meta';
 import { demoAccount } from './seeds';
 import { AUTO_GOAL_SOURCE, type Account, type AppState, type Funnel, type DueWindow, type Goal, type GoalStatus, type GoalType, type Kpi, type Range } from './types';
 
@@ -30,8 +31,8 @@ export function goalStatus(state: AppState, goal: Goal): GoalStatus {
   const pct = goalPercent(current, goal.target);
   if (pct >= 100) return 'Completed';
   if (current <= 0) return 'Not started';
-  const daysLeft = daysFromToday(goal.due);
-  if (pct < 40 && daysLeft <= 30) return 'Behind';
+  // A goal without a due date can't fall behind schedule.
+  if (goal.due && pct < 40 && daysFromToday(goal.due) <= 30) return 'Behind';
   return 'On track';
 }
 
@@ -40,14 +41,20 @@ export function goalMeta(state: AppState, goal: Goal): string {
   const unit = GOAL_UNIT[goal.type];
   const progress = `${formatNumber(current)} / ${formatNumber(goal.target)}${unit ? ` ${unit}` : ''}`;
   if (goalStatus(state, goal) === 'Completed') {
-    return `${progress}  •  Completed ${formatShort(goal.completedAt ?? TODAY)}`;
+    return joinMeta(progress, `Completed ${formatShort(goal.completedAt ?? TODAY)}`);
   }
-  return `${progress}  •  Due ${formatShort(goal.due)}`;
+  return joinMeta(progress, goal.due ? `Due ${formatShort(goal.due)}` : 'No due date');
 }
 
-/** Sort key for "Due date": completed goals sort by the day they were completed. */
+/** Sort key for "Due date": completed goals sort by the day they were completed; goals without a date sort last. */
 export function goalSortDate(state: AppState, goal: Goal): string {
-  return goalStatus(state, goal) === 'Completed' ? goal.completedAt ?? goal.due : goal.due;
+  if (goalStatus(state, goal) === 'Completed') return goal.completedAt ?? goal.due ?? '9999-12-31';
+  return goal.due ?? '9999-12-31';
+}
+
+/** Days until the goal is due; goals without a date are never "due soon". */
+export function goalDaysLeft(goal: Goal): number {
+  return goal.due ? daysFromToday(goal.due) : Number.POSITIVE_INFINITY;
 }
 
 export const RANGE_DAYS: Record<Range, number> = {
@@ -102,4 +109,27 @@ export function initials(name: string): string {
 /** Weekly funnel: generated per game, or the Figma Hollow Signal figures. */
 export function funnelOf(state: AppState): Funnel {
   return state.funnel ?? { impressions: 412000, clicks: 48900, wishlists: 6210, merch: 125 };
+}
+
+/**
+ * Home "Conversion Points" (and Analytics traffic) for a number of days, matching the KPI cards:
+ * "Wishlist / Follow" is the Steam wishlists + Discord members gained (the KPI cards' "▲ +N"),
+ * Patreon is the patrons gained, and clicks / impressions / merch keep the funnel's conversion rates.
+ * Nothing connected means nothing to count.
+ */
+export function funnelFor(state: AppState, days: number) {
+  const gain = (id: Kpi['source']) => {
+    const k = state.kpis.find((x) => x.source === id);
+    return k && state.connections.some((c) => c.id === id && c.connected) ? Math.round((k.delta7 * days) / 7) : 0;
+  };
+  const f = funnelOf(state);
+  const wishlists = gain('steam') + gain('discord');
+  const clicks = Math.round(wishlists * (f.clicks / f.wishlists));
+  return {
+    impressions: Math.round(clicks * (f.impressions / f.clicks)),
+    clicks,
+    wishlists,
+    patrons: gain('patreon'),
+    merch: Math.round(wishlists * (f.merch / f.wishlists)),
+  };
 }

@@ -12,6 +12,7 @@ import type { Connection, ConnectionId, ConnectionSettings } from '../../state/t
 import { APP_TYPES, APPS, appById, defaultSettings, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
 import '../Home/home.css';
 import './connect.css';
+import { SEP } from '../../lib/meta';
 
 type Open = { kind: 'sso'; id: ConnectionId } | { kind: 'edit'; id: ConnectionId; connecting?: boolean } | null;
 
@@ -34,9 +35,9 @@ function TypeFilter({ value, onChange }: { value: AppTypeFilter; onChange: (v: A
     <Popover
       menuClassName="menu menu--filter filter-menu type-menu"
       trigger={({ open, toggle }) => (
-        <button type="button" className={`range-btn type-btn ${value !== 'All types' ? 'is-active' : ''}`} aria-expanded={open} onClick={toggle}>
+        <button type="button" className={`btn btn--outline date-filter ${value !== 'All types' ? 'btn--filter-active' : ''}`} aria-expanded={open} onClick={toggle}>
           <span className="t-btn">{value}</span>
-          <Icon name="chevron-down" size={16} tint />
+          <Icon name="filter-chevron" size={18} tint />
         </button>
       )}
     >
@@ -402,7 +403,7 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
         app.id,
         { connected: true, failed: false, settings },
         another ? `${app.name} server connected` : `${app.name} connected`,
-        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection  •  ${app.connectedMeta}  •  Just now` },
+        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection${SEP}${app.connectedMeta}${SEP}Just now` },
       );
     } else {
       setConnection(app.id, { settings }, `${app.name} settings saved`);

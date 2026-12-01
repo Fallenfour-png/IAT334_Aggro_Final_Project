@@ -147,3 +147,38 @@ img {
 .has-tip:hover > .tip {
   opacity: 1;
 }
+
+/* ---------- Scrollbars (every scrolling area) ----------
+ * Slim rounded thumb on a clear track: border grey at rest, lavender on hover, accent while dragging.
+ * The 2px transparent border insets the thumb so it never touches a card's rounded edge. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  min-height: 32px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--funnel-3);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--accent);
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+/* Browsers without the pseudo-elements (Firefox) get the same colours. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}

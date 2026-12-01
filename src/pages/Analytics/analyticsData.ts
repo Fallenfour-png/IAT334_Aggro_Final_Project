@@ -1,5 +1,5 @@
-import { addDays, parseDate, TODAY } from '../../lib/dates';
-import { funnelOf } from '../../state/selectors';
+import { addDays, daysBetween, parseDate, TODAY } from '../../lib/dates';
+import { funnelFor } from '../../state/selectors';
 import type { AppState, Touchpoint } from '../../state/types';
 
 /** Series colours from the Figma graph / filter menu. */
@@ -10,8 +10,8 @@ export const SERIES = {
   traffic: '#e2e5ea',
 } as const;
 
-export type Timeframe = 'Last 7 Days' | 'Last 28 Days' | 'Last 60 Days' | 'Last 365 Days' | 'Custom';
-export const TIMEFRAMES: Timeframe[] = ['Last 7 Days', 'Last 28 Days', 'Last 60 Days', 'Last 365 Days', 'Custom'];
+export type Timeframe = 'Last 7 days' | 'Last 28 days' | 'Last 60 days' | 'Last 365 days' | 'Custom';
+export const TIMEFRAMES: Timeframe[] = ['Last 7 days', 'Last 28 days', 'Last 60 days', 'Last 365 days', 'Custom'];
 
 /** Filter menu items. TikTok / YouTube / Events / Press are touchpoint sources (dark squares). */
 export const FILTERS = [
@@ -74,17 +74,19 @@ function kpiDelta(state: AppState, id: string, days: number): number {
  */
 export function totals(state: AppState, days: number) {
   const live = state.connections.some((c) => c.connected) && state.touchpoints.length > 0;
-  const m = days / 7;
+  // Gains only count from the campaign start (a 365-day range can't add more than the campaign has).
+  const span = Math.min(days, Math.max(1, daysBetween(state.project?.campaignStart ?? TODAY, TODAY)));
   const since = addDays(TODAY, -days);
   const kpi = (id: string) => (connected(state, id) ? state.kpis.find((k) => k.id === id)?.value ?? 0 : 0);
   return {
     tp: state.touchpoints.filter((t) => t.date >= since).length,
-    wl: kpiDelta(state, 'steam', days),
+    wl: kpiDelta(state, 'steam', span),
     wlTotal: kpi('steam'),
-    dm: kpiDelta(state, 'discord', days),
+    dm: kpiDelta(state, 'discord', span),
     dmTotal: kpi('discord'),
-    impressions: live ? Math.round(funnelOf(state).impressions * m) : 0,
-    clicks: live ? Math.round(funnelOf(state).clicks * m) : 0,
+    impressions: live ? funnelFor(state, span).impressions : 0,
+    clicks: live ? funnelFor(state, span).clicks : 0,
+    span,
   };
 }
 
@@ -145,27 +147,45 @@ export function squareUnit(data: Bucket[]): number {
 export interface MetricCardData {
   label: string;
   color: string;
+  /** The total (big number). */
   value: string;
-  rate: string;
-  positive?: boolean;
+  /** Increase or decrease over the selected range, e.g. "+842 last 7 days". */
   change: string;
+  tone: 'up' | 'down' | 'flat';
+  /** Last updated, e.g. "4h". */
   lu: string;
   series?: keyof typeof SERIES;
 }
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-/** Key metrics row: the same numbers as the Home dashboard. */
-export function keyMetrics(state: AppState, days: number): MetricCardData[] {
+/** "+842 last 7 days" / "−12 last 7 days" / "0 last 7 days". */
+function change(n: number, range: string): Pick<MetricCardData, 'change' | 'tone'> {
+  const r = Math.round(n);
+  return { change: `${r > 0 ? '+' : r < 0 ? '−' : ''}${fmt(Math.abs(r))} ${range}`, tone: r > 0 ? 'up' : r < 0 ? 'down' : 'flat' };
+}
+
+/** Per-day averages compare with the period before (the demo's rate). */
+function rate(pct: string, has: boolean, range: string): Pick<MetricCardData, 'change' | 'tone'> {
+  return has ? { change: `${pct} ${range}`, tone: pct.startsWith('-') ? 'down' : 'up' } : { change: `0% ${range}`, tone: 'flat' };
+}
+
+/** Days since the campaign started (at least the selected range), for running totals. */
+function campaignDays(state: AppState, days: number): number {
+  return Math.max(days, daysBetween(state.project?.campaignStart ?? TODAY, TODAY));
+}
+
+/** Key metrics row: the same numbers as the Home dashboard. Each card: total, change over the range, last updated. */
+export function keyMetrics(state: AppState, days: number, range: string): MetricCardData[] {
   const t = totals(state, days);
-  const w = totals(state, 7);
+  const all = totals(state, campaignDays(state, days));
   const lu = (id: string) => state.kpis.find((k) => k.id === id)?.updated ?? '1h';
   return [
-    { label: 'New Touchpoints', color: SERIES.touchpoints, value: fmt(t.tp), rate: t.tp ? '+100%' : '0%', positive: t.tp > 0, change: `+${w.tp} this week`, lu: '10m', series: 'touchpoints' },
-    { label: 'New Wishlists', color: SERIES.wishlists, value: fmt(t.wl), rate: '+89.1%', positive: t.wl > 0, change: `+${fmt(w.wl)} this week`, lu: lu('steam'), series: 'wishlists' },
-    { label: 'Avg. Wishlists/day', color: SERIES.wishlists, value: fmt(t.wl / days), rate: '+32.5%', positive: t.wl > 0, change: `+${fmt(w.wl / 7)} this week`, lu: lu('steam'), series: 'wishlists' },
-    { label: 'New Members', color: SERIES.members, value: fmt(t.dm), rate: '+27.6%', positive: t.dm > 0, change: `+${fmt(w.dm)} this week`, lu: lu('discord'), series: 'members' },
-    { label: 'New Traffic', color: SERIES.traffic, value: fmt(t.clicks), rate: '+57.6%', positive: t.clicks > 0, change: `+${fmt(w.clicks)} this week`, lu: '1h', series: 'traffic' },
+    { label: 'Activities', color: SERIES.touchpoints, value: fmt(state.touchpoints.length), ...change(t.tp, range), lu: '10m', series: 'touchpoints' },
+    { label: 'Steam Wishlists', color: SERIES.wishlists, value: fmt(t.wlTotal), ...change(t.wl, range), lu: lu('steam'), series: 'wishlists' },
+    { label: 'Avg. Wishlists/day', color: SERIES.wishlists, value: fmt(t.wl / t.span), ...rate('+32.5%', t.wl > 0, range), lu: lu('steam'), series: 'wishlists' },
+    { label: 'Discord Members', color: SERIES.members, value: fmt(t.dmTotal), ...change(t.dm, range), lu: lu('discord'), series: 'members' },
+    { label: 'Steam Traffic', color: SERIES.traffic, value: fmt(all.clicks), ...change(t.clicks, range), lu: '1h', series: 'traffic' },
   ];
 }
 
@@ -186,52 +206,45 @@ const SOURCES: Record<string, [string, number][]> = {
   dt: [['YouTube', 0.31], ['Steam', 0.25], ['TikTok', 0.2], ['Events', 0.12], ['Press', 0.07], ['Other', 0.05]],
 };
 
-/** Collapsible metric sections (Figma SW / ST / DM / DT), from the same live numbers. */
-export function sections(state: AppState, days: number): Section[] {
+/**
+ * Collapsible metric sections (Figma SW / ST / DM / DT), from the same live numbers.
+ * The total card carries the range's change, so there's no separate "New …" card repeating it.
+ */
+export function sections(state: AppState, days: number, range: string): Section[] {
   const t = totals(state, days);
-  const w = totals(state, 7);
+  const all = totals(state, campaignDays(state, days));
   const mk = (
     id: string,
     title: string,
     color: string,
     series: Section['series'],
-    total: [string, number, number],
-    fresh: [string, number, number],
-    perDay: string,
+    totalLabel: string,
+    total: number,
+    gained: number,
+    perDay: [string, string],
     arrow: string,
   ): Section => ({
     id,
     title,
     color,
     series,
-    total: `+${fmt(fresh[1])}`,
+    total: `+${fmt(gained)}`,
     cards: [
-      { label: total[0], color, value: fmt(total[1]), rate: '+28.1%', positive: total[1] > 0, change: `+${fmt(total[2])} this week`, lu: '10m' },
-      { label: fresh[0], color, value: fmt(fresh[1]), rate: '+57.1%', positive: fresh[1] > 0, change: `+${fmt(fresh[2])} this week`, lu: '4h' },
-      { label: perDay, color, value: fmt(fresh[1] / days), rate: '+6.8%', positive: fresh[1] > 0, change: `+${fmt(fresh[2] / 7)} this week`, lu: '1h' },
+      { label: totalLabel, color, value: fmt(total), ...change(gained, range), lu: '10m' },
+      { label: perDay[0], color, value: fmt(gained / t.span), ...rate(perDay[1], gained > 0, range), lu: '1h' },
       ...SOURCES[id].map(([src, share]) => ({
         label: `${src} → ${arrow}`,
         color,
-        value: fmt(fresh[1] * share),
-        rate: `${(share * 100).toFixed(1)}%`,
-        change: `+${fmt(fresh[2] * share)} this week`,
+        value: fmt(total * share),
+        ...change(gained * share, range),
         lu: '30m',
       })),
     ],
   });
   return [
-    mk('sw', 'Steam Wishlists', SERIES.wishlists, 'wishlists', ['Total Wishlists', t.wlTotal, w.wl], ['New Wishlists', t.wl, w.wl], 'Avg. Wishlists/day', 'Wishlist'),
-    mk('st', 'Steam Traffic', SERIES.traffic, 'traffic', ['Total Traffic', t.impressions, w.impressions], ['New Traffic → Steam', t.clicks, w.clicks], 'Avg. Traffic/day', 'Steam'),
-    mk('dm', 'Discord Members', SERIES.members, 'members', ['Total Discord Members', t.dmTotal, w.dm], ['New Discord Members', t.dm, w.dm], 'Avg. Members/day', 'Member'),
-    mk(
-      'dt',
-      'Discord Traffic',
-      SERIES.traffic,
-      'traffic',
-      ['Total Traffic', t.impressions, w.impressions],
-      ['New Traffic → Discord', Math.round(t.clicks * 0.16), Math.round(w.clicks * 0.16)],
-      'Avg. Traffic/day',
-      'Discord',
-    ),
+    mk('sw', 'Steam Wishlists', SERIES.wishlists, 'wishlists', 'Total Wishlists', t.wlTotal, t.wl, ['Avg. Wishlists/day', '+32.5%'], 'Wishlist'),
+    mk('st', 'Steam Traffic', SERIES.traffic, 'traffic', 'Total Traffic → Steam', all.clicks, t.clicks, ['Avg. Traffic/day', '+12.4%'], 'Steam'),
+    mk('dm', 'Discord Members', SERIES.members, 'members', 'Total Discord Members', t.dmTotal, t.dm, ['Avg. Members/day', '+9.1%'], 'Member'),
+    mk('dt', 'Discord Traffic', SERIES.traffic, 'traffic', 'Total Traffic → Discord', Math.round(all.clicks * 0.16), Math.round(t.clicks * 0.16), ['Avg. Traffic/day', '+4.3%'], 'Discord'),
   ];
 }

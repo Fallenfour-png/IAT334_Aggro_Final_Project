@@ -1,25 +1,26 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { dayOfMonth, daysFromToday, formatAgo, formatNumber, monthTag } from '../../lib/dates';
+import { dayOfMonth, daysFromToday, formatAgo, formatNumber, monthTag, parseDate } from '../../lib/dates';
 import { Icon } from '../../lib/icons';
-import { DUE_DAYS, goalCurrent, goalMeta, goalPercent, goalSortDate, goalStatus, RANGE_DAYS, funnelOf } from '../../state/selectors';
+import { DUE_DAYS, goalCurrent, goalDaysLeft, goalMeta, goalPercent, goalSortDate, goalStatus, RANGE_DAYS, funnelFor } from '../../state/selectors';
 import { useStore } from '../../state/store';
 import {
   DUE_WINDOWS,
   GOAL_CATEGORY,
   RANGES,
+  type AppState,
   type DueWindow,
   type Goal,
   type GoalCategory,
   type GoalStatus,
-  type Milestone,
-  type MilestoneType,
   type Range,
   type Touchpoint,
 } from '../../state/types';
 import { FilterButton, FilterChips, MenuOption, Popover } from '../../components/ui/Menu';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { inRange } from './HeaderSection';
+import { SEP } from '../../lib/meta';
+import { orgName } from '../Plan/planData';
 
 function AddButton({ onClick }: { onClick: () => void }) {
   return (
@@ -29,11 +30,15 @@ function AddButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function LinkButton({ label, onClick }: { label: string; onClick: () => void }) {
+/**
+ * Text link with the accent arrow ("View analytics →", "View connections →", "View all →").
+ * `nav`: it opens another page, so the text is underlined like a hyperlink.
+ */
+export function LinkButton({ label, onClick, nav }: { label: string; onClick: () => void; nav?: boolean }) {
   return (
-    <button type="button" className="btn btn--link t-btn" onClick={onClick}>
+    <button type="button" className={`btn btn--link t-btn${nav ? ' link-nav' : ''}`} onClick={onClick}>
       {label}
-      <Icon name="arrow-right-18" size={18} />
+      <Icon name="arrow-right-18" size={18} tint />
     </button>
   );
 }
@@ -63,7 +68,7 @@ export function NoMatch({ title, lines, onClear }: { title: string; lines: [stri
 }
 
 /** Card date filter: outline button (calendar + period + chevron), one period per card. */
-function DateFilter<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (v: T) => void }) {
+export function DateFilter<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (v: T) => void }) {
   return (
     <Popover
       menuClassName="menu menu--list filter-menu"
@@ -94,11 +99,11 @@ function DateFilter<T extends string>({ value, options, onChange }: { value: T; 
 }
 
 /** At 1650px and below the card date filter folds into the card's Filter menu as a DATE column. */
-function useCompactFilters() {
+export function useCompactFilters() {
   return useMediaQuery('(max-width: 1650px)');
 }
 
-function DateColumn<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (v: T) => void }) {
+export function DateColumn<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (v: T) => void }) {
   return (
     <div className="menu-column">
       <p className="t-banner menu-heading">DATE</p>
@@ -145,7 +150,9 @@ export function GoalRow({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
   );
 }
 
-export function GoalsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (g: Goal) => void }) {
+/** `variant="plan"`: Planner v5 Goals card, every goal in a scrolling list (same filters as Home, no View all). */
+export function GoalsCard({ onAdd, onOpen, variant = 'home' }: { onAdd: () => void; onOpen: (g: Goal) => void; variant?: 'home' | 'plan' }) {
+  const plan = variant === 'plan';
   const { state } = useStore();
   const navigate = useNavigate();
   const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>('All goals');
@@ -164,7 +171,7 @@ export function GoalsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (g: Go
 
   const windowDays = DUE_DAYS[due];
   const goals = state.goals
-    .filter((g) => goalStatus(state, g) === 'Completed' || daysFromToday(g.due) <= windowDays)
+    .filter((g) => goalStatus(state, g) === 'Completed' || goalDaysLeft(g) <= windowDays || !g.due)
     .filter((g) => status === 'All goals' || goalStatus(state, g) === status)
     .filter((g) => category === 'All types' || GOAL_CATEGORY[g.type] === category)
     .sort((a, b) => {
@@ -172,11 +179,11 @@ export function GoalsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (g: Go
       if (sort === 'Progress') return goalPercent(goalCurrent(state, b), b.target) - goalPercent(goalCurrent(state, a), a.target);
       return goalSortDate(state, a).localeCompare(goalSortDate(state, b));
     });
-  // Every goal, in a scrolling list like Touchpoint updates.
-  const shown = goals;
+  // Figma v5: Home shows the first 3 ("Showing 3 of 9" + View all); Plan lists every goal.
+  const shown = plan ? goals : goals.slice(0, 3);
 
   return (
-    <section className="card">
+    <section className="card" id={plan ? 'goals' : undefined}>
       <div className="card-header">
         <h2 className="t-h3 c-1">Goals</h2>
         <div className="card-actions">
@@ -258,7 +265,7 @@ export function GoalsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (g: Go
               onClear={clearGoalFilters}
             />
           ) : (
-            <div className="tp-scroll tp-scroll--goals">
+            <div className={`tp-scroll ${plan ? 'tp-scroll--plan-goals' : 'tp-scroll--home'}`}>
               <div className="card-list">
                 {shown.map((g) => (
                   <GoalRow key={g.id} goal={g} onOpen={() => onOpen(g)} />
@@ -268,10 +275,8 @@ export function GoalsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (g: Go
             </div>
           )}
           <div className="card-footer">
-            <p className="t-body-2 c-3 nowrap">
-              {goals.length} {goals.length === 1 ? 'goal' : 'goals'}
-            </p>
-            <LinkButton label="View all" onClick={() => navigate('/plan')} />
+            <p className="t-body-2 c-3 nowrap">{`Showing ${shown.length} of ${goals.length}`}</p>
+            {!plan && <LinkButton nav label="View all" onClick={() => navigate('/plan#goals')} />}
           </div>
         </>
       )}
@@ -279,125 +284,197 @@ export function GoalsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (g: Go
   );
 }
 
-/* ---------------- Milestones ---------------- */
+/* ---------------- Events & Funds ---------------- */
 
-const MS_TYPES: ('All types' | MilestoneType)[] = ['All types', 'Deliverable', 'Content', 'Event', 'Fund', 'Press', 'Revenue'];
+export type OppRef = { kind: 'event' | 'fund'; id: string };
 
-export function MilestoneRow({ m, onOpen, className = '', trailing }: { m: Milestone; onOpen: () => void; className?: string; trailing?: React.ReactNode }) {
-  const days = daysFromToday(m.date);
+export interface OppItem extends OppRef {
+  date: string;
+  end?: string;
+  title: string;
+  where?: string;
+  org?: string;
+}
+
+const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Aug 12, 2026" / "Aug 12–19, 2026" / "Aug 29 – Sep 1, 2026" (Figma v5 Event/Fund row). */
+function rowDates(start: string, end?: string): string {
+  const a = parseDate(start);
+  const head = `${MON3[a.getUTCMonth()]} ${a.getUTCDate()}`;
+  if (!end || end === start) return `${head}, ${a.getUTCFullYear()}`;
+  const b = parseDate(end);
+  return a.getUTCMonth() === b.getUTCMonth()
+    ? `${head}–${b.getUTCDate()}, ${b.getUTCFullYear()}`
+    : `${head} – ${MON3[b.getUTCMonth()]} ${b.getUTCDate()}, ${b.getUTCFullYear()}`;
+}
+
+/** Listed events and funds that haven't passed yet, soonest first. */
+export function upcomingOpps(state: AppState): OppItem[] {
+  const events: OppItem[] = state.events
+    .filter((e) => e.listed && daysFromToday(e.end ?? e.start) >= 0)
+    .map((e) => ({ kind: 'event', id: e.id, date: e.start, end: e.end, title: e.name, where: e.where }));
+  const funds: OppItem[] = state.funds
+    .filter((f) => f.listed && daysFromToday(f.deadline) >= 0)
+    .map((f) => ({ kind: 'fund', id: f.id, date: f.deadline, title: f.title, org: orgName(f.org) }));
+  return [...events, ...funds].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Figma v5 "Event/Fund row": date tile, title, icon details, "in 6d" and a chevron. */
+function EventFundRow({ item, onOpen }: { item: OppItem; onOpen: () => void }) {
+  const days = daysFromToday(item.date);
   const soon = days <= 7;
   return (
-    <button type="button" className={`milestone-row ${className}`} onClick={onOpen}>
+    <button type="button" className="milestone-row opp-row ef-row" onClick={onOpen}>
       <div className={`date-tile ${soon ? 'date-tile--soon' : ''}`}>
-        <span className="t-overview-header">{monthTag(m.date)}</span>
-        <span className="t-h4">{dayOfMonth(m.date)}</span>
+        <span className="t-overview-header">{monthTag(item.date)}</span>
+        <span className="t-h4">{dayOfMonth(item.date)}</span>
       </div>
       <div className="milestone-row__body">
-        <p className="t-body c-1">{m.title}</p>
-        <p className="t-body-2 c-2">
-          {m.type} • {m.channel}
-        </p>
+        <p className="t-body c-1 opp-row__title">{item.title}</p>
+        <div className="ef-row__meta t-body-2 c-2">
+          {item.kind === 'event' ? (
+            <>
+              {item.where && (
+                <span>
+                  <Icon name="d-pin" size={16} />
+                  {item.where}
+                </span>
+              )}
+              <span>
+                <Icon name="d-cal" size={16} />
+                {rowDates(item.date, item.end)}
+              </span>
+            </>
+          ) : (
+            <>
+              <span>
+                <Icon name="d-cal" size={16} />
+                {`Deadline ${rowDates(item.date)}`}
+              </span>
+              {item.org && (
+                <span>
+                  <Icon name="d-org" size={16} />
+                  {item.org}
+                </span>
+              )}
+            </>
+          )}
+        </div>
       </div>
-      <p className={`t-body-2 nowrap ${soon ? 'c-warning' : 'c-1'}`}>{days === 0 ? 'Today' : days < 0 ? `${-days}d ago` : `in ${days}d`}</p>
-      {trailing ?? <Icon name="chev-right" size={20} tint className="row-chev" />}
+      <p className={`t-body-2 nowrap ${soon ? 'c-warning' : 'c-1'}`}>{days === 0 ? 'Today' : days < 0 ? 'Now' : `in ${days}d`}</p>
+      <Icon name="chev-right" size={20} tint className="row-chev" />
     </button>
   );
 }
 
-export function MilestonesCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (m: Milestone) => void }) {
+const OPP_KINDS = ['All', 'Events', 'Funds'] as const;
+type OppKindFilter = (typeof OPP_KINDS)[number];
+
+/** Figma Home v5 "Events & Funds": listed events and funds, Filter (All / Events / Funds), and Add opens the event & fund searcher. */
+export function EventsFundsCard({ onOpen, onFind }: { onOpen: (o: OppRef) => void; onFind: (kind: 'all' | 'event' | 'fund') => void }) {
   const { state } = useStore();
   const navigate = useNavigate();
-  const [type, setType] = useState<(typeof MS_TYPES)[number]>('All types');
+  const [kind, setKind] = useState<OppKindFilter>('All');
   const [due, setDue] = useState<DueWindow>(state.due);
   const compact = useCompactFilters();
   const dateOn = compact && due !== state.due;
-  const clearMsFilters = () => {
-    setType('All types');
+  const clear = () => {
+    setKind('All');
     if (compact) setDue(state.due);
   };
-  const windowDays = DUE_DAYS[due];
-  const upcoming = state.milestones
-    .filter((m) => daysFromToday(m.date) >= 0 && daysFromToday(m.date) <= windowDays)
-    .filter((m) => type === 'All types' || m.type === type)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  // Every upcoming milestone, in a scrolling list like Touchpoint updates.
-  const shown = upcoming;
+  const all = upcomingOpps(state);
+  const items = all
+    .filter((o) => daysFromToday(o.date) <= DUE_DAYS[due])
+    .filter((o) => kind === 'All' || (kind === 'Events' ? o.kind === 'event' : o.kind === 'fund'));
+  const shown = items.slice(0, 4);
 
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="t-h3 c-1">Upcoming Milestones</h2>
+        <h2 className="t-h3 c-1">Events &amp; Funds</h2>
         <div className="card-actions">
           {!compact && <DateFilter value={due} options={DUE_WINDOWS} onChange={setDue} />}
           <Popover
-            menuClassName="menu menu--filter filter-menu"
-            menuStyle={{ width: compact ? 420 : 240 }}
-            trigger={({ open, toggle }) => (
-              <FilterButton open={open} onClick={toggle} count={(type !== 'All types' ? 1 : 0) + (dateOn ? 1 : 0)} />
-            )}
+            menuClassName={compact ? 'menu menu--filter filter-menu' : 'menu menu--list filter-menu'}
+            menuStyle={{ width: compact ? 420 : 260 }}
+            trigger={({ open, toggle }) => <FilterButton open={open} onClick={toggle} count={(kind !== 'All' ? 1 : 0) + (dateOn ? 1 : 0)} />}
           >
-            {() => (
-              <>
-                <div className="menu-columns">
-                  <div className="menu-column">
-                    <p className="t-banner menu-heading">TYPE</p>
-                    {MS_TYPES.map((o) => (
-                      <MenuOption key={o} label={o} selected={type === o} onSelect={() => setType(o)} />
-                    ))}
+            {(close) =>
+              compact ? (
+                <>
+                  <div className="menu-columns">
+                    <div className="menu-column">
+                      <p className="t-banner menu-heading">SHOW</p>
+                      {OPP_KINDS.map((o) => (
+                        <MenuOption key={o} label={o} selected={kind === o} onSelect={() => setKind(o)} />
+                      ))}
+                    </div>
+                    <DateColumn value={due} options={DUE_WINDOWS} onChange={setDue} />
                   </div>
-                  {compact && <DateColumn value={due} options={DUE_WINDOWS} onChange={setDue} />}
-                </div>
-                <div className="menu-footer">
-                  <button type="button" className="t-btn c-accent" onClick={clearMsFilters}>
-                    Clear all
-                  </button>
-                  <p className="t-body-2 c-3">{compact ? '2 selected' : '1 selected'}</p>
-                </div>
-              </>
-            )}
+                  <div className="menu-footer">
+                    <button type="button" className="t-btn c-accent" onClick={clear}>
+                      Clear all
+                    </button>
+                    <p className="t-body-2 c-3">Applies as you select</p>
+                  </div>
+                </>
+              ) : (
+                OPP_KINDS.map((o) => (
+                  <MenuOption
+                    key={o}
+                    label={o}
+                    selected={kind === o}
+                    onSelect={() => {
+                      setKind(o);
+                      close();
+                    }}
+                  />
+                ))
+              )
+            }
           </Popover>
-          <AddButton onClick={onAdd} />
+          {/* One searcher for events and funds, with its own All / Events / Funds and date filters. */}
+          <AddButton onClick={() => onFind('all')} />
         </div>
       </div>
 
       <FilterChips
         chips={[
-          ...(type !== 'All types' ? [{ label: type, onRemove: () => setType('All types') }] : []),
+          ...(kind !== 'All' ? [{ label: kind, onRemove: () => setKind('All') }] : []),
           ...(dateOn ? [{ label: due, onRemove: () => setDue(state.due) }] : []),
         ]}
-        onClear={clearMsFilters}
+        onClear={clear}
       />
 
-      {state.milestones.length === 0 ? (
+      {all.length === 0 ? (
         <EmptyState
           icon="empty-calendar-24"
-          title="No milestones yet"
-          lines={['Add deadlines, events and funds', 'you’re working toward.']}
-          action={<LinkButton label="Add a milestone" onClick={onAdd} />}
+          title="No events or funds yet"
+          lines={['Find events to show your game at', 'and funds you can apply to.']}
+          action={<LinkButton label="Find events & funds" onClick={() => onFind('all')} />}
         />
       ) : (
         <>
-          {shown.length === 0 && type !== 'All types' ? (
+          {items.length === 0 && kind !== 'All' ? (
             <NoMatch
-              title="No milestones match this filter"
-              lines={[`No ${type.toLowerCase()} milestones are due in the ${due.toLowerCase()}.`, 'Try another date or clear the filter.']}
-              onClear={clearMsFilters}
+              title={`No ${kind.toLowerCase()} match this filter`}
+              lines={[`No ${kind.toLowerCase()} are coming up in the ${due.toLowerCase()}.`, 'Try another option or clear the filter.']}
+              onClear={clear}
             />
           ) : (
-            <div className="tp-scroll tp-scroll--goals">
+            <div className="tp-scroll tp-scroll--home">
               <div className="card-list card-list--tight">
-                {shown.map((m) => (
-                  <MilestoneRow key={m.id} m={m} onOpen={() => onOpen(m)} />
+                {shown.map((o) => (
+                  <EventFundRow key={o.kind + o.id} item={o} onOpen={() => onOpen(o)} />
                 ))}
-                {shown.length === 0 && <p className="t-body-2 c-3 filter-empty">No milestones due in the {due.toLowerCase()}.</p>}
+                {shown.length === 0 && <p className="t-body-2 c-3 filter-empty">Nothing coming up in the {due.toLowerCase()}.</p>}
               </div>
             </div>
           )}
           <div className="card-footer">
-            <p className="t-body-2 c-3 nowrap">
-              {upcoming.length} {upcoming.length === 1 ? 'milestone' : 'milestones'}
-            </p>
-            <LinkButton label="View all" onClick={() => navigate('/plan')} />
+            <p className="t-body-2 c-3 nowrap">{`Showing ${shown.length} of ${items.length}`}</p>
+            <LinkButton nav label="View all" onClick={() => navigate('/plan#events-funds')} />
           </div>
         </>
       )}
@@ -424,14 +501,9 @@ export function ConversionCard() {
   const [hovered, setHovered] = useState<number | null>(null);
   const [range, setRange] = useState<Range>(state.range);
   const live = state.connections.some((c) => c.connected) && state.touchpoints.length > 0;
-  const m = RANGE_DAYS[range] / 7;
-  const patrons = state.kpis.find((k) => k.id === 'patreon')?.value ?? 0;
-  const f = funnelOf(state);
-  const impressions = f.impressions * m;
-  const clicks = f.clicks * m;
-  const wishlists = f.wishlists * m;
-  const merch = f.merch * m;
-  const pct = (a: number, b: number) => `${((a / b) * 100).toFixed(1)}%`;
+  // Same numbers as the KPI cards for this range (wishlists + follows, patrons gained).
+  const { impressions, clicks, wishlists, patrons, merch } = funnelFor(state, RANGE_DAYS[range]);
+  const pct = (a: number, b: number) => `${(b ? (a / b) * 100 : 0).toFixed(1)}%`;
   const stages = [
     { name: 'Impressions', value: impressions, note: 'Baseline — top of conversion', rate: '100%' },
     { name: 'Profile / Store clicks', value: clicks, note: `${pct(clicks, impressions)} click-through from impressions`, rate: pct(clicks, impressions) },
@@ -446,7 +518,7 @@ export function ConversionCard() {
         <h2 className="t-h3 c-1">Conversion Points</h2>
         <div className="card-actions">
           <DateFilter value={range} options={RANGES} onChange={setRange} />
-          <LinkButton label="View analytics" onClick={() => navigate('/analytics')} />
+          <LinkButton nav label="View analytics" onClick={() => navigate('/analytics')} />
         </div>
       </div>
       <div className={`funnel ${live && hovered !== null ? 'has-hover' : ''}`} onMouseLeave={() => setHovered(null)}>
@@ -496,7 +568,7 @@ export function ConversionCard() {
   );
 }
 
-/* ---------------- Touchpoint updates ---------------- */
+/* ---------------- Activity Feed (touchpoints) ---------------- */
 
 const TP_TYPES = ['All types', 'Short-form', 'Press', 'Storefront', 'Event'] as const;
 const TP_PLATFORMS = ['All platforms', 'TikTok', 'Instagram', 'YouTube', 'Steam'] as const;
@@ -514,7 +586,7 @@ export function TouchpointRow({ t, onOpen, className = '', trailing }: { t: Touc
       )}
       <div className="tp-row__body">
         <div className="tp-row__text">
-          <p className="t-banner c-1 pre">{`${t.kind.toUpperCase()}  •  ${t.platform.toUpperCase()}`}</p>
+          <p className="t-banner c-1 pre">{`${t.kind.toUpperCase()}${SEP}${t.platform.toUpperCase()}`}</p>
           <p className="t-body c-1">{t.title}</p>
           <p className="t-body-2 c-1 pre">{t.stats}</p>
         </div>
@@ -525,7 +597,7 @@ export function TouchpointRow({ t, onOpen, className = '', trailing }: { t: Touc
   );
 }
 
-export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: (t: Touchpoint) => void }) {
+export function TouchpointsCard({ onAdd, onOpen, id }: { onAdd: () => void; onOpen: (t: Touchpoint) => void; id?: string }) {
   const { state } = useStore();
   const [type, setType] = useState<(typeof TP_TYPES)[number]>('All types');
   const [platform, setPlatform] = useState<(typeof TP_PLATFORMS)[number]>('All platforms');
@@ -544,10 +616,10 @@ export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: 
     .sort((a, b) => b.date.localeCompare(a.date) || (a.hoursAgo ?? 24) - (b.hoursAgo ?? 24));
 
   return (
-    <section className="card">
+    <section className="card" id={id}>
       <div className="card-header">
         <h2 className="t-h3" style={{ color: '#000' }}>
-          Touchpoint updates
+          Activity Feed
         </h2>
         <div className="card-actions">
           {!compact && <DateFilter value={range} options={RANGES} onChange={setRange} />}
@@ -588,9 +660,8 @@ export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: 
               </>
             )}
           </Popover>
-          <button type="button" className="btn btn--primary t-btn" onClick={onAdd}>
-            {'Add Touchpoint + '}
-          </button>
+          {/* Touchpoints are managed on Connect: a link like "View analytics", not an Add button. */}
+          <LinkButton nav label="View connections" onClick={onAdd} />
         </div>
       </div>
 
@@ -608,12 +679,7 @@ export function TouchpointsCard({ onAdd, onOpen }: { onAdd: () => void; onOpen: 
           icon="empty-plus-24"
           title="Log your first touchpoint"
           lines={['Add a post, press piece or store update', 'to start seeing what drives wishlists.']}
-          action={
-            <button type="button" className="cta" style={{ width: 'auto', boxShadow: 'var(--shadow-card)' }} onClick={onAdd}>
-              <span className="t-body">New Touchpoint</span>
-              <Icon name="plus-white" size={20} tint />
-            </button>
-          }
+          action={<LinkButton nav label="View connections" onClick={onAdd} />}
         />
       ) : list.length === 0 && (type !== 'All types' || platform !== 'All platforms') ? (
         <NoMatch

@@ -60,3 +60,17 @@ export function formatAgo(iso: string, hoursAgo?: number): string {
 export function formatNumber(n: number): string {
   return Math.round(n).toLocaleString('en-US');
 }
+
+export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** 42 cells (6 weeks) starting on the Sunday before the 1st. */
+export function monthCells(year: number, month: number): { iso: string; inMonth: boolean }[] {
+  const first = new Date(Date.UTC(year, month, 1));
+  const start = new Date(first);
+  start.setUTCDate(1 - first.getUTCDay());
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(start);
+    d.setUTCDate(start.getUTCDate() + i);
+    return { iso: d.toISOString().slice(0, 10), inMonth: d.getUTCMonth() === month };
+  });
+}
