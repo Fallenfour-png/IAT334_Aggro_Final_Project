@@ -37,3 +37,15 @@ export function withGame(s: AppState, index: number): AppState {
   const [target] = others.splice(index, 1, workspaceOf(s));
   return target ? { ...target, account: s.account, otherGames: others } : s;
 }
+
+/** Delete a game, keeping the account and selecting another workspace when needed. */
+export function withoutGame(s: AppState, index: number | null): AppState {
+  if (index !== null) {
+    return { ...s, otherGames: (s.otherGames ?? []).filter((_, i) => i !== index) };
+  }
+  const remaining = (s.otherGames ?? []).filter((w) => w.project);
+  const [next, ...rest] = remaining;
+  return next
+    ? { ...next, account: s.account, otherGames: rest }
+    : { ...freshState(), project: null, account: s.account, otherGames: [] };
+}

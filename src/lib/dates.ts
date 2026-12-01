@@ -1,5 +1,6 @@
-// The prototype is set on Aug 6, 2026 (Day 37 of a 105-day campaign that launches Oct 14).
-export const TODAY = '2026-08-06';
+// Use the browser's local calendar date when the app loads.
+const now = new Date();
+export const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

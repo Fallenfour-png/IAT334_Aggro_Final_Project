@@ -2,10 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../lib/icons';
 import { TODAY } from '../../lib/dates';
+import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { newId, useStore } from '../../state/store';
 import { MILESTONE_TYPES, type GoalType, type Milestone, type MilestoneGoal, type MilestoneType } from '../../state/types';
-import { DateField, Dialog, FieldLabel, NumberField, SelectField, StackedConfirm, TextField } from '../../components/ui/Dialog';
+import { DateField, Dialog, FieldLabel, focusFirstInvalid, NumberField, SelectField, StackedConfirm, TextField } from '../../components/ui/Dialog';
 
 const METRICS: GoalType[] = ['Steam wishlists', 'Discord members', 'Patreon members', 'Press features', 'Short-form videos', 'Newsletter subscribers'];
 
@@ -108,17 +109,24 @@ export function MilestoneDialog({ milestone, defaultDate, onClose }: { milestone
     [milestone, defaultDate],
   );
   const [draft, setDraft] = useState<Draft>(initial);
+  const [tried, setTried] = useState(false);
   const [newGoal, setNewGoal] = useState<{ metric: GoalType | ''; target: number | '' }>({ metric: '', target: '' });
-  const [confirm, setConfirm] = useState<'delete' | 'discard' | null>(null);
+  const [confirm, setConfirm] = useState<'delete' | null>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial) || newGoal.metric !== '' || newGoal.target !== '';
+  const { requestLeave, confirmation } = useUnsavedChanges(dirty);
   const dateError = draft.date !== '' && draft.date < TODAY && draft.date !== initial.date;
   const complete = draft.title.trim() !== '' && draft.type !== '' && draft.date !== '';
   const canSave = dirty && complete && !dateError;
+  const errors = {
+    title: !draft.title.trim() ? 'Enter a milestone name.' : undefined,
+    type: !draft.type ? 'Choose a milestone type.' : undefined,
+    date: !draft.date ? 'Choose a milestone date.' : dateError ? 'Choose today or a future date for the milestone.' : undefined,
+  };
   const showEvent = draft.type === 'Event' || draft.type === 'Deliverable';
 
-  const requestClose = () => (dirty ? setConfirm('discard') : onClose());
+  const requestClose = () => requestLeave(onClose);
 
   const addGoalRow = () => {
     if (newGoal.metric === '' || newGoal.target === '') return;
@@ -126,8 +134,12 @@ export function MilestoneDialog({ milestone, defaultDate, onClose }: { milestone
     setNewGoal({ metric: '', target: '' });
   };
 
-  const save = () => {
-    if (!canSave) return;
+  const save = (clickEvent: React.MouseEvent<HTMLButtonElement>) => {
+    setTried(true);
+    if (!canSave) {
+      focusFirstInvalid(clickEvent.currentTarget.closest('[role="dialog"]'));
+      return;
+    }
     const goals = newGoal.metric !== '' && newGoal.target !== '' ? [...draft.goals, { metric: newGoal.metric, target: newGoal.target }] : draft.goals;
     const type = draft.type as MilestoneType;
     const event = showEvent && draft.eventId ? draft.eventId : undefined;
@@ -154,18 +166,17 @@ export function MilestoneDialog({ milestone, defaultDate, onClose }: { milestone
     >
       <div className="field">
         <FieldLabel required>Milestone</FieldLabel>
-        <TextField value={draft.title} onChange={(v) => set('title', v)} placeholder="e.g. Steam Next Fest demo submission" />
+        <TextField label="Milestone name" value={draft.title} onChange={(v) => set('title', v)} placeholder="e.g. Steam Next Fest demo submission" error={tried ? errors.title : undefined} />
       </div>
 
       <div className="field-row">
         <div className="field">
           <FieldLabel required>Type</FieldLabel>
-          <SelectField value={draft.type} options={MILESTONE_TYPES} placeholder="Select a type" onChange={(v) => set('type', v)} />
+          <SelectField label="Milestone type" value={draft.type} options={MILESTONE_TYPES} placeholder="Select a type" onChange={(v) => set('type', v)} error={tried ? errors.type : undefined} />
         </div>
         <div className="field">
           <FieldLabel required>Date</FieldLabel>
-          <DateField value={draft.date} onChange={(v) => set('date', v)} error={dateError} />
-          {dateError && <p className="t-body-2 field-error">Date can’t be in the past.</p>}
+          <DateField label="Milestone date" value={draft.date} onChange={(v) => set('date', v)} error={tried ? errors.date : undefined} />
         </div>
       </div>
 
@@ -193,11 +204,15 @@ export function MilestoneDialog({ milestone, defaultDate, onClose }: { milestone
             />
             <button
               type="button"
-              className="square-btn t-body"
+              className="square-btn square-btn--remove"
               aria-label="Remove goal"
+              title="Remove goal"
               onClick={() => set('goals', draft.goals.filter((_, j) => j !== i))}
             >
-              X
+              {/* Remix Icon "ri-close-fill" */}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M11.9997 10.5865L16.9495 5.63672L18.3637 7.05093L13.4139 12.0007L18.3637 16.9504L16.9495 18.3646L11.9997 13.4149L7.04996 18.3646L5.63574 16.9504L10.5855 12.0007L5.63574 7.05093L7.04996 5.63672L11.9997 10.5865Z" />
+              </svg>
             </button>
           </div>
         ))}
@@ -221,9 +236,9 @@ export function MilestoneDialog({ milestone, defaultDate, onClose }: { milestone
           Delete
           <Icon name="trash-14" size={14} tint />
         </button>
-        <button type="button" className="btn btn--save t-btn" disabled={!canSave} onClick={save}>
+        <button type="button" className="btn btn--save t-btn" disabled={!isNew && !dirty} onClick={save}>
           {'Save '}
-          <Icon name={canSave ? 'check-14-white' : 'check-14-muted'} size={14} />
+          <Icon name={isNew || dirty ? 'check-14-white' : 'check-14-muted'} size={14} />
         </button>
       </div>
 
@@ -241,17 +256,7 @@ export function MilestoneDialog({ milestone, defaultDate, onClose }: { milestone
           }}
         />
       )}
-      {confirm === 'discard' && (
-        <StackedConfirm
-          tone="warning"
-          title="Discard your changes?"
-          body={isNew ? 'Your new milestone hasn’t been saved. If you close now, it will be lost.' : 'You have unsaved changes. If you close now, they won’t be saved.'}
-          cancelLabel="Keep editing"
-          confirmLabel="Discard changes"
-          onCancel={() => setConfirm(null)}
-          onConfirm={onClose}
-        />
-      )}
+      {confirmation}
     </Dialog>
   );
 }

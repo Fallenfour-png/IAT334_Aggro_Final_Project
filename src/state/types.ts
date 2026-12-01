@@ -14,6 +14,7 @@ export const AUTO_GOAL_SOURCE: Partial<Record<GoalType, ConnectionId>> = {
   'Steam wishlists': 'steam',
   'Discord members': 'discord',
   'Patreon members': 'patreon',
+  'Newsletter subscribers': 'newsletter',
 };
 
 export type GoalCategory = 'Wishlists' | 'Community' | 'Press' | 'Content' | 'Revenue';
@@ -128,6 +129,8 @@ export interface EventItem {
   /** Shown in "Upcoming Events" on Plan. */
   listed: boolean;
   recommended?: boolean;
+  /** Official page opened by "See more". */
+  url?: string;
 }
 
 export interface Fund {
@@ -144,6 +147,8 @@ export interface Fund {
   saved: boolean;
   /** Shown in "Upcoming Funds" on Plan. */
   listed: boolean;
+  /** Official page opened by "See more". */
+  url?: string;
 }
 
 export interface Notification {
@@ -168,6 +173,8 @@ export interface Project {
   coverGradient?: [string, string];
   /** false while the Home "Welcome, let's get your dashboard ready" checklist is showing. */
   setupDone?: boolean;
+  /** The introductory welcome animation has already been shown for this game. */
+  welcomeSeen?: boolean;
   /** People invited from "Add a game" → "Invite People" (the owner is the account). */
   team?: Member[];
 }
@@ -199,6 +206,7 @@ export type DueWindow = (typeof DUE_WINDOWS)[number];
 
 export interface AppState {
   version: 2;
+  demoScheduleVersion?: 1 | 2;
   seed: 'demo' | 'fresh';
   project: Project | null;
   /** Optional so data saved before Settings existed still loads (see `accountOf`). */

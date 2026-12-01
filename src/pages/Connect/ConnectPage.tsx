@@ -1,17 +1,19 @@
-import { useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../../components/shell/AppLayout';
-import { CloseButton, Dialog } from '../../components/ui/Dialog';
+import { CloseButton, Dialog, FieldError, focusFirstInvalid } from '../../components/ui/Dialog';
 import { MenuOption, Popover } from '../../components/ui/Menu';
 import { Toggle } from '../../components/ui/Toggle';
 import { Icon } from '../../lib/icons';
 import { useClickOutside } from '../../lib/useClickOutside';
+import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { useStore } from '../../state/store';
 import type { Connection, ConnectionId, ConnectionSettings } from '../../state/types';
 import { APP_TYPES, APPS, appById, defaultSettings, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
 import '../Home/home.css';
 import './connect.css';
 
-type Open = { kind: 'sso'; id: ConnectionId } | { kind: 'edit'; id: ConnectionId } | null;
+type Open = { kind: 'sso'; id: ConnectionId } | { kind: 'edit'; id: ConnectionId; connecting?: boolean } | null;
 
 /** Demo connections were made before this page existed: give them filled-in picks. */
 function savedSettings(app: AppDef, conn?: Connection): ConnectionSettings {
@@ -228,7 +230,7 @@ function SsoWindow({ app, onCancel, onConnect }: { app: AppDef; onCancel: () => 
 /* ---------------- Edit overlay pieces ---------------- */
 
 /** Figma "Dropdown Input" + "Channel Picker" / "Channel Select". */
-function Picker({ field, value, onChange, error }: { field: PickerField; value: string | string[]; onChange: (v: string | string[]) => void; error?: boolean }) {
+function Picker({ field, value, onChange, error, describedBy }: { field: PickerField; value: string | string[]; onChange: (v: string | string[]) => void; error?: boolean; describedBy?: string }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -244,7 +246,7 @@ function Picker({ field, value, onChange, error }: { field: PickerField; value: 
   };
   return (
     <div className="popover-anchor" ref={ref} style={{ width: '100%' }}>
-      <button type="button" className={`input t-body ${open ? 'is-open' : ''} ${error ? 'is-error' : ''}`} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={`input t-body ${open ? 'is-open' : ''} ${error ? 'is-error' : ''}`} onClick={() => setOpen((o) => !o)} aria-label={field.label || field.placeholder} aria-expanded={open} aria-invalid={error || undefined} aria-describedby={describedBy}>
         <span className="nowrap picker-value">{picked.length ? picked.join(', ') : field.placeholder}</span>
         <Icon name="chevron-down" size={16} />
       </button>
@@ -274,6 +276,7 @@ function Picker({ field, value, onChange, error }: { field: PickerField; value: 
 }
 
 function FieldBlock({ field, settings, set, showErrors }: { field: PickerField; settings: ConnectionSettings; set: (k: string, v: ConnectionSettings[string]) => void; showErrors: boolean }) {
+  const feedbackId = useId();
   const value = settings[field.key] as string | string[];
   const missing = !!field.required && (Array.isArray(value) ? value.length === 0 : !value);
   const error = showErrors && missing;
@@ -285,8 +288,8 @@ function FieldBlock({ field, settings, set, showErrors }: { field: PickerField; 
           {field.required && <span className="req"> *</span>}
         </p>
       )}
-      <Picker field={field} value={value} onChange={(v) => set(field.key, v)} error={error} />
-      {(error || field.tip) && <p className={`t-body-2 ${error ? 'c-negative' : 'c-accent'}`}>{error ? field.error : field.tip}</p>}
+      <Picker field={field} value={value} onChange={(v) => set(field.key, v)} error={error} describedBy={error || field.tip ? feedbackId : undefined} />
+      {error ? <FieldError id={feedbackId} message={field.error || `Choose a value for ${field.label || 'this field'}.`} /> : field.tip && <p id={feedbackId} className="t-body-2 c-accent">{field.tip}</p>}
     </div>
   );
 }
@@ -340,7 +343,7 @@ function FormRow({ item, settings, set, showErrors }: { item: FormItem; settings
 function missingRequired(app: AppDef, s: ConnectionSettings): boolean {
   for (const sec of app.sections)
     for (const item of sec.items) {
-      const field = item.type === 'picker' ? item.field : item.type === 'toggle' && s[item.key] !== false ? item.field : undefined;
+      const field = item.type === 'picker' ? item.field : (item.type === 'toggle' || item.type === 'choice') && s[item.key] !== false ? item.field : undefined;
       if (!field?.required) continue;
       const v = s[field.key];
       if (Array.isArray(v) ? v.length === 0 : !v) return true;
@@ -376,32 +379,46 @@ function DisconnectConfirm({ app, onCancel, onConfirm }: { app: AppDef; onCancel
   );
 }
 
-function EditOverlay({ app, onClose }: { app: AppDef; onClose: () => void }) {
+function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClose: () => void; connecting?: boolean }) {
   const { state, setConnection } = useStore();
   const conn = state.connections.find((c) => c.id === app.id);
-  const [settings, setSettings] = useState<ConnectionSettings>(() => savedSettings(app, conn));
+  const [initial] = useState<ConnectionSettings>(() => connecting && !conn?.connected ? defaultSettings(app) : savedSettings(app, conn));
+  const [settings, setSettings] = useState<ConnectionSettings>(initial);
+  const { requestLeave, confirmation } = useUnsavedChanges(JSON.stringify(settings) !== JSON.stringify(initial));
+  const requestClose = () => requestLeave(onClose);
   const [showErrors, setShowErrors] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const set = (k: string, v: ConnectionSettings[string]) => setSettings((s) => ({ ...s, [k]: v }));
 
-  const save = () => {
+  const save = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (missingRequired(app, settings)) {
       setShowErrors(true);
+      focusFirstInvalid(event.currentTarget.closest('[role="dialog"]'));
       return;
     }
-    setConnection(app.id, { settings }, `${app.name} settings saved`);
+    if (connecting) {
+      const another = !!conn?.connected;
+      setConnection(
+        app.id,
+        { connected: true, failed: false, settings },
+        another ? `${app.name} server connected` : `${app.name} connected`,
+        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection  •  ${app.connectedMeta}  •  Just now` },
+      );
+    } else {
+      setConnection(app.id, { settings }, `${app.name} settings saved`);
+    }
     onClose();
   };
 
   return (
-    <Dialog onClose={onClose} className="cx-dialog">
+    <Dialog onClose={requestClose} className="cx-dialog">
         <div className="cx-header">
           <img className="app-card__logo" src={app.logo} alt="" width={44} height={44} />
           <div className="cx-header__text">
             <p className="t-h3 c-1">{app.name}</p>
             <p className="t-body-2 c-2">{app.subtitle}</p>
           </div>
-          <CloseButton onClick={onClose} />
+          <CloseButton onClick={requestClose} />
         </div>
 
         {app.sections.map((sec) => (
@@ -417,10 +434,10 @@ function EditOverlay({ app, onClose }: { app: AppDef; onClose: () => void }) {
         ))}
 
         <div className="cx-actions">
-          <button type="button" className="btn btn--remove t-btn cx-disconnect" onClick={() => setConfirm(true)}>
+          {conn?.connected && <button type="button" className="btn btn--remove t-btn cx-disconnect" onClick={() => setConfirm(true)}>
             <span className="minus-mark minus-mark--sm" />
             Disconnect
-          </button>
+          </button>}
           <button type="button" className="btn btn--save t-btn" onClick={save}>
             Save
             <Icon name="check-14-white" size={14} />
@@ -437,28 +454,60 @@ function EditOverlay({ app, onClose }: { app: AppDef; onClose: () => void }) {
             }}
           />
         )}
+        {confirmation}
     </Dialog>
   );
 }
 
 /* ---------------- Page ---------------- */
 
+function SetupReturnCallout({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  const titleId = useId();
+  const bodyId = useId();
+  const [top, setTop] = useState(82);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useLayoutEffect(() => {
+    const position = () => {
+      const home = document.getElementById('sidebar-home')?.getBoundingClientRect();
+      if (home) setTop(home.top + home.height / 2 - 24);
+    };
+    position();
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="setup-return" style={{ top }} role="dialog" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={(event) => {
+      if (event.key === 'Escape') onClose();
+    }}>
+      <CloseButton onClick={onClose} />
+      <p id={titleId} className="t-h4 c-1">You're connected!</p>
+      <p id={bodyId} className="t-body-2 c-2">Head back Home to finish setting up your dashboard.</p>
+      <button type="button" className="btn btn--primary t-btn" onClick={() => navigate('/')}>
+        Back to Home
+      </button>
+    </div>
+  );
+}
+
 export function ConnectPage() {
   const { state, setConnection } = useStore();
   const [open, setOpen] = useState<Open>(null);
+  const [returnDismissed, setReturnDismissed] = useState(false);
+  const showReturn = state.project?.setupDone === false && state.connections.some((c) => c.connected) && !open && !returnDismissed;
   const close = () => setOpen(null);
   const isConnected = (id: ConnectionId) => state.connections.some((c) => c.id === id && c.connected);
 
   const connectApp = (app: AppDef) => {
-    const already = isConnected(app.id);
-    setConnection(
-      app.id,
-      { connected: true, failed: false, settings: already ? state.connections.find((c) => c.id === app.id)?.settings : defaultSettings(app) },
-      already ? `${app.name} server connected` : `${app.name} connected`,
-      { title: already ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection  •  ${app.connectedMeta}  •  Just now` },
-    );
-    // Figma: a successful sign-in opens that app's Edit overlay.
-    setOpen({ kind: 'edit', id: app.id });
+    // Keep the connection pending until its settings form is saved.
+    setOpen({ kind: 'edit', id: app.id, connecting: true });
   };
 
   const cancelSso = (app: AppDef) => {
@@ -499,8 +548,9 @@ export function ConnectPage() {
         />
       </main>
 
+      {showReturn && <SetupReturnCallout onClose={() => setReturnDismissed(true)} />}
       {sso && <SsoWindow app={sso} onCancel={() => cancelSso(sso)} onConnect={() => connectApp(sso)} />}
-      {edit && <EditOverlay key={edit.id} app={edit} onClose={close} />}
+      {edit && <EditOverlay key={edit.id} app={edit} connecting={open?.kind === 'edit' && open.connecting} onClose={close} />}
     </AppLayout>
   );
 }

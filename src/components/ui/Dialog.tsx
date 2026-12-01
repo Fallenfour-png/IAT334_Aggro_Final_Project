@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../lib/icons';
 import { useClickOutside } from '../../lib/useClickOutside';
@@ -24,13 +24,16 @@ export function Dialog({
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <div
@@ -82,6 +85,8 @@ export function StackedConfirm({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const titleId = useId();
+  const bodyId = useId();
   return (
     <div
       className="confirm-scrim"
@@ -89,12 +94,12 @@ export function StackedConfirm({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="confirm" role="alertdialog">
+      <div className="confirm" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId}>
         <div className={`confirm-icon confirm-icon--${tone}`}>
           <Icon name={tone === 'danger' ? 'trash-22' : 'warning-22'} size={22} />
         </div>
-        <p className="t-h4 c-1">{title}</p>
-        <p className="t-body-2 c-2">{body}</p>
+        <p id={titleId} className="t-h4 c-1">{title}</p>
+        <p id={bodyId} className="t-body-2 c-2">{body}</p>
         <div className="confirm-actions">
           <button type="button" className="btn btn--cancel t-btn" onClick={onCancel}>
             {cancelLabel}
@@ -122,21 +127,38 @@ export function FieldLabel({ children, required }: { children: ReactNode; requir
   );
 }
 
+export function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? <p id={id} className="t-body-2 field-error" role="alert">{message}</p> : null;
+}
+
+export function focusFirstInvalid(root: HTMLElement | null) {
+  requestAnimationFrame(() => root?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+}
+
+interface FieldFeedback {
+  label?: string;
+  error?: boolean | string;
+}
+
 export function TextField({
   value,
   onChange,
   placeholder,
   error,
+  label,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
-  error?: boolean;
-}) {
+} & FieldFeedback) {
+  const errorId = useId();
   return (
-    <label className={`input t-body ${error ? 'is-error' : ''}`}>
-      <input className="t-body" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <>
+      <label className={`input t-body ${error ? 'is-error' : ''}`}>
+        <input className="t-body" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-label={label} aria-invalid={!!error || undefined} aria-describedby={typeof error === 'string' ? errorId : undefined} />
+      </label>
+      <FieldError id={errorId} message={typeof error === 'string' ? error : undefined} />
+    </>
   );
 }
 
@@ -147,43 +169,79 @@ export function NumberField({
   suffix,
   error,
   readOnly,
+  label,
 }: {
   value: number | '';
   onChange?: (v: number | '') => void;
   placeholder?: string;
   suffix?: string;
-  error?: boolean;
   readOnly?: boolean;
-}) {
+} & FieldFeedback) {
+  const errorId = useId();
   const text = value === '' ? '' : value.toLocaleString('en-US');
   return (
-    <label className={`input t-body ${error ? 'is-error' : ''} ${readOnly ? 'input--readonly' : ''}`}>
-      <input
-        className="t-body"
-        inputMode="numeric"
-        value={text}
-        readOnly={readOnly}
-        placeholder={placeholder}
-        size={Math.max(1, text.length || (placeholder?.length ?? 1))}
-        style={suffix ? { flex: '0 0 auto' } : undefined}
-        onChange={(e) => {
-          const digits = e.target.value.replace(/[^0-9]/g, '');
-          onChange?.(digits === '' ? '' : Number(digits));
-        }}
-      />
-      {suffix && <span className="suffix t-body">{suffix}</span>}
-      {suffix && <span style={{ flex: 1 }} />}
-    </label>
+    <>
+      <label className={`input t-body ${error ? 'is-error' : ''} ${readOnly ? 'input--readonly' : ''}`}>
+        <input
+          className="t-body"
+          inputMode="numeric"
+          value={text}
+          readOnly={readOnly}
+          aria-label={label}
+          aria-invalid={!!error || undefined}
+          aria-describedby={typeof error === 'string' ? errorId : undefined}
+          placeholder={placeholder}
+          size={Math.max(1, text.length || (placeholder?.length ?? 1))}
+          style={suffix ? { flex: '0 0 auto' } : undefined}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/[^0-9]/g, '');
+            onChange?.(digits === '' ? '' : Number(digits));
+          }}
+        />
+        {suffix && <span className="suffix t-body">{suffix}</span>}
+        {suffix && <span style={{ flex: 1 }} />}
+      </label>
+      <FieldError id={errorId} message={typeof error === 'string' ? error : undefined} />
+    </>
   );
 }
 
-export function DateField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: boolean }) {
+export function DateField({ value, onChange, error, label = 'Date' }: { value: string; onChange: (v: string) => void } & FieldFeedback) {
+  const errorId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const openPicker = (event: React.MouseEvent | React.KeyboardEvent) => {
+    const input = inputRef.current;
+    if (!input || typeof input.showPicker !== 'function') return;
+    input.focus({ preventScroll: true });
+    try {
+      input.showPicker();
+      // Avoid the label forwarding a second click or the input toggling the picker again.
+      event.preventDefault();
+    } catch {
+      // Keep the native input's default interaction when showPicker is unavailable here.
+    }
+  };
+
   return (
-    <label className={`input date-input t-body ${error ? 'is-error' : ''}`}>
-      <span>{value ? value.replace(/-/g, '/') : <span className="c-2">YYYY/MM/DD</span>}</span>
-      <Icon name="calendar-16" size={16} />
-      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Date" />
-    </label>
+    <>
+      <label className={`input date-input t-body ${error ? 'is-error' : ''}`} onClick={openPicker}>
+        <span>{value ? value.replace(/-/g, '/') : <span className="c-2">YYYY/MM/DD</span>}</span>
+        <Icon name="calendar-16" size={16} />
+        <input
+          ref={inputRef}
+          type="date"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') openPicker(event);
+          }}
+          aria-label={label}
+          aria-invalid={!!error || undefined}
+          aria-describedby={typeof error === 'string' ? errorId : undefined}
+        />
+      </label>
+      <FieldError id={errorId} message={typeof error === 'string' ? error : undefined} />
+    </>
   );
 }
 
@@ -194,37 +252,43 @@ export function SelectField<T extends string>({
   onChange,
   placeholder,
   renderValue,
+  label,
+  error,
 }: {
   value: T | '';
   options: readonly T[];
   onChange: (v: T) => void;
   placeholder?: string;
   renderValue?: (v: T) => ReactNode;
-}) {
+} & FieldFeedback) {
+  const errorId = useId();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, open, () => setOpen(false));
   return (
-    <div className="popover-anchor" ref={ref} style={{ width: '100%' }}>
-      <button type="button" className={`input t-body ${open ? 'is-open' : ''}`} onClick={() => setOpen((o) => !o)}>
-        <span className={`nowrap ${value ? '' : 'c-2'}`}>{value ? (renderValue ? renderValue(value) : value) : placeholder}</span>
-        <Icon name="chevron-down" size={16} />
-      </button>
-      {open && (
-        <div className="select-menu" role="listbox">
-          {options.map((o) => (
-            <MenuOption
-              key={o}
-              label={o}
-              selected={o === value}
-              onSelect={() => {
-                onChange(o);
-                setOpen(false);
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+    <>
+      <div className="popover-anchor" ref={ref} style={{ width: '100%' }}>
+        <button type="button" className={`input t-body ${open ? 'is-open' : ''} ${error ? 'is-error' : ''}`} onClick={() => setOpen((o) => !o)} aria-label={label} aria-expanded={open} aria-invalid={!!error || undefined} aria-describedby={typeof error === 'string' ? errorId : undefined}>
+          <span className={`nowrap ${value ? '' : 'c-2'}`}>{value ? (renderValue ? renderValue(value) : value) : placeholder}</span>
+          <Icon name="chevron-down" size={16} />
+        </button>
+        {open && (
+          <div className="select-menu" role="listbox">
+            {options.map((o) => (
+              <MenuOption
+                key={o}
+                label={o}
+                selected={o === value}
+                onSelect={() => {
+                  onChange(o);
+                  setOpen(false);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <FieldError id={errorId} message={typeof error === 'string' ? error : undefined} />
+    </>
   );
 }
