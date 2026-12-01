@@ -105,7 +105,9 @@ export function KpiCarousel() {
           ))}
         </div>
       )}
+      {/* Cut-off cards fade under the arrows: on the right until the end, on the left once moved past the start. */}
       <div className="kpi-fade" style={{ opacity: atEnd ? 0 : 1 }} />
+      <div className="kpi-fade kpi-fade--left" style={{ opacity: offset > 0 ? 1 : 0 }} />
       <button
         type="button"
         className="carousel-arrow carousel-arrow--left"
