@@ -214,7 +214,14 @@
 .cx-actions {
   display: flex;
   align-items: center;
+  flex-direction: row-reverse;
   justify-content: space-between;
+}
+
+.cx-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cx-disconnect {

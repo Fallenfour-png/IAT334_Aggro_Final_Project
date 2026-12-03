@@ -396,8 +396,11 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
   const [confirm, setConfirm] = useState(false);
   const set = (k: string, v: ConnectionSettings[string]) => setSettings((s) => ({ ...s, [k]: v }));
 
+  const hasMissingRequired = missingRequired(app, settings);
+  const saveDisabled = showErrors && hasMissingRequired;
+
   const save = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (missingRequired(app, settings)) {
+    if (hasMissingRequired) {
       setShowErrors(true);
       focusFirstInvalid(event.currentTarget.closest('[role="dialog"]'));
       return;
@@ -440,14 +443,17 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
         ))}
 
         <div className="cx-actions">
+          <div className="cx-save">
+            {saveDisabled && <p role="alert" className="t-body-2 c-negative">Please finished the required settings</p>}
+            <button type="button" className="btn btn--save t-btn" onClick={save} disabled={saveDisabled}>
+              Save
+              <Icon name={saveDisabled ? 'check-14-muted' : 'check-14-white'} size={14} />
+            </button>
+          </div>
           {conn?.connected && <button type="button" className="btn btn--remove t-btn cx-disconnect" onClick={() => setConfirm(true)}>
             <span className="minus-mark minus-mark--sm" />
             Disconnect
           </button>}
-          <button type="button" className="btn btn--save t-btn" onClick={save}>
-            Save
-            <Icon name="check-14-white" size={14} />
-          </button>
         </div>
 
         {confirm && (
