@@ -677,13 +677,13 @@ export function TouchpointsCard({ onAdd, onOpen, id }: { onAdd: () => void; onOp
       {state.touchpoints.length === 0 ? (
         <EmptyState
           icon="empty-plus-24"
-          title="Log your first touchpoint"
+          title="Add your first connection"
           lines={['Add a post, press piece or store update', 'to start seeing what drives wishlists.']}
           action={<LinkButton nav label="View connections" onClick={onAdd} />}
         />
       ) : list.length === 0 && (type !== 'All types' || platform !== 'All platforms') ? (
         <NoMatch
-          title="No touchpoints match this filter"
+          title="No connections match this filter"
           lines={[`Nothing from the ${range.toLowerCase()} matches.`, 'Try another type or platform, or clear the filter.']}
           onClear={clearTpFilters}
         />
@@ -693,7 +693,7 @@ export function TouchpointsCard({ onAdd, onOpen, id }: { onAdd: () => void; onOp
             {list.map((t) => (
               <TouchpointRow key={t.id} t={t} onOpen={() => onOpen(t)} />
             ))}
-            {list.length === 0 && <p className="t-body-2 c-3 filter-empty">No touchpoints in the {range.toLowerCase()}.</p>}
+            {list.length === 0 && <p className="t-body-2 c-3 filter-empty">No connections in the {range.toLowerCase()}.</p>}
           </div>
         </div>
       )}

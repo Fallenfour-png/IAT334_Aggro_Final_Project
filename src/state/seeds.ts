@@ -13,7 +13,7 @@ export function demoAccount(): Account {
 
 const ALL_CONNECTIONS: ConnectionId[] = ['steam', 'discord', 'patreon', 'youtube', 'tiktok', 'instagram', 'itch', 'newsletter'];
 
-/** Figma Home (3596:54257) KPI order. "Touchpoints Live" is kept for Analytics but not shown on Home. */
+/** Figma Home (3596:54257) KPI order. "Connections Live" is kept for Analytics but not shown on Home. */
 export const DEMO_KPIS: Kpi[] = [
   { id: 'steam', label: 'Steam Wishlists', icon: 'kpi-heart', source: 'steam', value: 12480, delta7: 842, updated: '4h', spark: 'spark-up-1' },
   { id: 'discord', label: 'Discord Members', icon: 'kpi-users', source: 'discord', value: 3214, delta7: 127, updated: '1h', spark: 'spark-up-2' },
@@ -26,7 +26,7 @@ export const DEMO_KPIS: Kpi[] = [
   { id: 'ig-followers', label: 'IG Followers', icon: 'kpi-instagram', source: 'instagram', value: 2318, delta7: 142, updated: '3h', spark: 'spark-up-4' },
   { id: 'ig-views', label: 'IG Views', icon: 'kpi-instagram', source: 'instagram', value: 61500, delta7: 41000, updated: '3h', spark: 'spark-up-2', compact: true },
   { id: 'newsletter', label: 'Newsletter Subs', icon: 'kpi-newsletter', source: 'newsletter', value: 412, delta7: 31, updated: '1d', spark: 'spark-up-1' },
-  { id: 'touchpoints', label: 'Touchpoints Live', icon: 'kpi-broadcast', source: 'touchpoints', value: 24, delta7: 0, note: '6 scheduled next 14d', updated: '10m', spark: 'spark-wave' },
+  { id: 'touchpoints', label: 'Connections Live', icon: 'kpi-broadcast', source: 'touchpoints', value: 24, delta7: 0, note: '6 scheduled next 14d', updated: '10m', spark: 'spark-wave' },
 ];
 
 function connections(connected: ConnectionId[]): Connection[] {

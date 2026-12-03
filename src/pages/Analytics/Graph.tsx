@@ -109,7 +109,7 @@ export function Graph({
               const shown = squares.slice(0, MAX_SQUARES);
               const left = i > data.length * 0.7;
               const rows = [
-                { k: 'TP(S)', v: String(tps.length), c: SERIES.touchpoints, on: !view.allTpHidden },
+                { k: 'Connections', v: String(tps.length), c: SERIES.touchpoints, on: !view.allTpHidden },
                 { k: 'TT', v: tt.toLocaleString('en-US'), c: TRAFFIC_SWATCH, on: view.traffic > 0 },
                 { k: 'WL', v: wl.toLocaleString('en-US'), c: SERIES.wishlists, on: view.wl },
                 { k: 'NDM', v: dm.toLocaleString('en-US'), c: SERIES.members, on: view.dm },

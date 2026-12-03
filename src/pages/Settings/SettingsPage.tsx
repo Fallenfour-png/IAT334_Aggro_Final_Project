@@ -633,7 +633,7 @@ function ProjectsTab() {
         <StackedConfirm
           tone="danger"
           title={`Remove ${project.name}?`}
-          body="Its goals, events, funds, touchpoints and connections will be removed. You can undo this right after."
+          body="Its goals, events, funds, connections will be removed. You can undo this right after."
           cancelLabel="Cancel"
           confirmLabel="Remove project"
           onCancel={close}
@@ -654,9 +654,9 @@ function ProjectsTab() {
 const NOTIFY_ROWS = [
   { key: 'goals', title: 'Goal updates', detail: 'When a goal falls behind or is reached.' },
   { key: 'events', title: 'Event and fund reminders', detail: 'A week and a day before an event starts or a fund closes.' },
-  { key: 'touchpoints', title: 'Touchpoint performance', detail: 'When a touchpoint passes a views or wishlist mark.' },
+  { key: 'touchpoints', title: 'Connection performance', detail: 'When a connection passes a views or wishlist mark.' },
   { key: 'connections', title: 'Connection alerts', detail: 'When an app connects, disconnects or stops syncing.' },
-  { key: 'weekly', title: 'Weekly summary email', detail: 'Every Monday: wishlists, members and your top touchpoints.' },
+  { key: 'weekly', title: 'Weekly summary email', detail: 'Every Monday: wishlists, members and your top connections.' },
 ];
 
 /** Not designed in Figma: toggles in the Settings card style. */

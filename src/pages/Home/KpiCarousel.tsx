@@ -38,7 +38,7 @@ export function KpiCarousel() {
     return () => ro.disconnect();
   }, []);
 
-  // Figma Home: every KPI except "Touchpoints Live" (that count lives in Touchpoint updates and Analytics).
+  // Figma Home: every KPI except "Connections Live" (that count lives in Touchpoint updates and Analytics).
   const kpis = state.kpis.filter((k) => k.source !== 'touchpoints');
   const visible = Math.max(1, Math.floor((width + GAP) / STEP));
   const trackWidth = kpis.length * STEP - GAP;
