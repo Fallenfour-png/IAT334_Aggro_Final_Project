@@ -68,7 +68,7 @@ export function GamesPage() {
       <header className="topbar topbar--plain">
         <p className="t-body c-1">Aggro.</p>
         <div className="topbar-actions">
-          <span className="bell">
+          <span className="bell no-unread">
             <img src={iconUrl('topbar-notifications')} alt="" />
           </span>
           <Popover
