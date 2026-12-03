@@ -281,11 +281,13 @@ function FieldBlock({ field, settings, set, showErrors }: { field: PickerField; 
   const value = settings[field.key] as string | string[];
   const missing = !!field.required && (Array.isArray(value) ? value.length === 0 : !value);
   const error = showErrors && missing;
+  const selectionCount = Array.isArray(value) ? value.length : 0;
+  const label = field.showSelectionCount && selectionCount > 0 ? `${field.label} (${selectionCount})` : field.label;
   return (
     <div className="cx-field">
       {field.label && (
         <p className="cx-label">
-          {field.label}
+          {label}
           {field.required && <span className="req"> *</span>}
         </p>
       )}

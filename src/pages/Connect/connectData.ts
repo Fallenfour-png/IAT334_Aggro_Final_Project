@@ -19,6 +19,7 @@ export interface PickerField {
   options: string[];
   /** Several picks with check marks (Figma "Channel Select"); otherwise one pick. */
   multi?: boolean;
+  showSelectionCount?: boolean;
   /** Search box at the top of the picker. */
   search?: string;
   /** Heading above the options ("Detected Channels"). */
@@ -101,8 +102,9 @@ export const APPS: AppDef[] = [
             field: {
               key: 'viewedChannels',
               label: 'Viewed Channels',
+              showSelectionCount: true,
               required: true,
-              placeholder: 'Choose a Channel',
+              placeholder: 'Choose Channels',
               options: DISCORD_CHANNELS,
               multi: true,
               search: 'Search channels',
