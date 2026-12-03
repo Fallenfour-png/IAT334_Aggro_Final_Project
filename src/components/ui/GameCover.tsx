@@ -1,7 +1,7 @@
 import { iconUrl } from '../../lib/icons';
 import type { Project } from '../../state/types';
 
-/** Small square cover for game lists (Games cards, Other Projects). */
+/** Small square cover for game lists (Games cards, Other Games). */
 export function GameThumb({ project, size }: { project: Project; size: [number, number] }) {
   const [w, h] = size;
   if (project.coverImage) return <img className="game-thumb" src={project.coverImage} alt="" width={w} height={h} style={{ objectFit: 'cover' }} />;

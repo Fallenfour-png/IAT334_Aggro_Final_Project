@@ -232,7 +232,7 @@ export interface AppState {
   due: DueWindow;
   /** Weekly conversion funnel (Home "Conversion Points", Analytics traffic). Hollow Signal's figures when unset. */
   funnel?: Funnel;
-  /** The user's other games, each a complete saved workspace (Games screen, Settings → Other Projects). */
+  /** The user's other games, each a complete saved workspace (Games screen, Settings → Other Games). */
   otherGames?: Workspace[];
 }
 

@@ -133,6 +133,8 @@
 }
 
 .bell {
+  /* block, not inline: an inline button sits on the text baseline and rode 2.5px above the breadcrumb and avatar */
+  display: block;
   width: 40px;
   height: 40px;
   border-radius: 8px;

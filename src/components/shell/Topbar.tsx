@@ -37,7 +37,14 @@ function AvatarMenu() {
             }}
           />
           <MenuOption
-            label="Switch project"
+            label="View product"
+            onSelect={() => {
+              close();
+              navigate('/');
+            }}
+          />
+          <MenuOption
+            label="Switch game"
             onSelect={() => {
               close();
               navigate('/games');
@@ -47,7 +54,7 @@ function AvatarMenu() {
             label="Log out"
             onSelect={() => {
               close();
-              navigate('/games');
+              navigate('/');
             }}
           />
           <div className="menu-divider" />
@@ -94,7 +101,7 @@ export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
     markRead(n.id);
     close();
     const target = notificationTarget(state, n);
-    if ('open' in target) navigate('/', { state: { open: target.open }, preventScrollReset: true });
+    if ('open' in target) navigate('/home', { state: { open: target.open }, preventScrollReset: true });
     else navigate(target.path);
   };
 

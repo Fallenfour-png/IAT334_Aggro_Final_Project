@@ -31,7 +31,7 @@ export function withNewGame(s: AppState, game: { name: string; coverImage?: stri
   };
 }
 
-/** "Switch Projects" / a Games card: open another game, keeping the list order. */
+/** "Switch Game" / a Games card: open another game, keeping the list order. */
 export function withGame(s: AppState, index: number): AppState {
   const others = [...(s.otherGames ?? [])];
   const [target] = others.splice(index, 1, workspaceOf(s));

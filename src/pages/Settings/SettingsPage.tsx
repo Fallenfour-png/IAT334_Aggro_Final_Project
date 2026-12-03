@@ -18,7 +18,7 @@ import { joinMeta } from '../../lib/meta';
 
 const TABS = [
   { id: 'account', label: 'Account' },
-  { id: 'projects', label: 'Projects' },
+  { id: 'games', label: 'Games' },
   { id: 'notifications', label: 'Notifications' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -120,7 +120,7 @@ function AvatarCircle({ account, size }: { account: Account; size: number }) {
 
 /* ---------------- Dialogs ---------------- */
 
-/** Figma "OV / Change Username": one text field + "Save changes". Also used for the project name. */
+/** Figma "OV / Change Username": one text field + "Save changes". Also used for the game name. */
 function TextDialog({ title, subtitle, label, value, onSave, onClose }: { title: string; subtitle: string; label: string; value: string; onSave: (v: string) => void; onClose: () => void }) {
   const [text, setText] = useState(value);
   const { requestLeave, confirmation } = useUnsavedChanges(text !== value);
@@ -485,9 +485,9 @@ function AccountTab() {
           </div>
         </section>
 
-        {/* Log out returns to project selection (the Games screen), like the sidebar Log out. */}
-        <button type="button" className="st-logout t-body" onClick={() => navigate('/games')}>
-          Log Out
+        {/* Log out returns to the product site, like the sidebar Log out. */}
+        <button type="button" className="st-logout t-body" onClick={() => navigate('/')}>
+          Log out
           <Icon name="nav-logout" size={20} tint />
         </button>
       </div>
@@ -516,7 +516,7 @@ function AccountTab() {
   );
 }
 
-function ProjectsTab() {
+function GamesTab() {
   const { state, update } = useStore();
   const navigate = useNavigate();
   const account = accountOf(state);
@@ -525,13 +525,13 @@ function ProjectsTab() {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const others = (state.otherGames ?? []).flatMap((w, index) => (w.project ? [{ w, project: w.project, index }] : []));
-  /** New Project and Switch Project both open the Games screen (the start of onboarding). */
+  /** New Game and Switch Game both open the Games screen (the start of onboarding). */
   const toGames = () => navigate('/games');
 
   return (
     <>
       <button type="button" className="btn btn--primary t-btn st-new" onClick={toGames}>
-        {'New Project + '}
+        {'New Game + '}
       </button>
 
       <div className="st-columns">
@@ -539,12 +539,12 @@ function ProjectsTab() {
           <section className="card">
             <div className="st-title-row">
               <h2 className="t-h3 c-1">{project.name}</h2>
-              <EditButton label="Edit project name" onClick={() => setOpen('project')} />
+              <EditButton label="Edit game name" onClick={() => setOpen('project')} />
             </div>
             <div className="st-media st-media--cover">
               <GameCover project={project} />
               <UploadButton
-                label="Update Project Cover"
+                label="Update Game Cover"
                 hint="Must be JPEG, PNG, or GIF and cannot exceed 50MB"
                 maxMb={50}
                 size={[354, 456]}
@@ -560,7 +560,7 @@ function ProjectsTab() {
               </div>
             </ExpandRow>
             <button type="button" className="btn btn--remove t-btn st-delete" onClick={() => setOpen('delete')}>
-              Remove project
+              Remove game
               <Icon name="trash-14" size={14} tint />
             </button>
           </section>
@@ -568,7 +568,7 @@ function ProjectsTab() {
 
         <section className="card">
           <h2 className="t-h3" style={{ color: '#000' }}>
-            Other Projects
+            Other Games
           </h2>
           {others.length ? (
             <div className="st-rows">
@@ -592,7 +592,7 @@ function ProjectsTab() {
                       className="btn btn--primary t-btn st-small-btn"
                       onClick={toGames}
                     >
-                      Switch Project
+                      Switch Game
                     </button>
                   </div>
                 );
@@ -604,9 +604,9 @@ function ProjectsTab() {
                 <Icon name="search-16" size={24} tint />
               </div>
               <p className="t-h4 c-1">No other games</p>
-              <p className="t-body-2 c-2">No other projects yet. Let’s correct that by starting a new project.</p>
+              <p className="t-body-2 c-2">No other games yet. Let’s correct that by starting a new game.</p>
               <button type="button" className="btn btn--primary t-btn st-small-btn" onClick={toGames}>
-                {'New Project + '}
+                {'New Game + '}
               </button>
             </div>
           )}
@@ -615,15 +615,15 @@ function ProjectsTab() {
 
       {open === 'project' && project && (
         <TextDialog
-          title="Change Project Name"
+          title="Change Game Name"
           subtitle="Shown on your dashboard and game cover"
-          label="Project name"
+          label="Game name"
           value={project.name}
           onSave={(name) => {
             const [top, ...rest] = name.toUpperCase().split(/\s+/);
             update(
               (s) => ({ ...s, project: s.project && { ...s.project, name, coverTop: top, coverBottom: rest.join(' ') } }),
-              'Project name updated',
+              'Game name updated',
             );
           }}
           onClose={close}
@@ -635,14 +635,14 @@ function ProjectsTab() {
           title={`Remove ${project.name}?`}
           body="Its goals, events, funds, touchpoints and connections will be removed. You can undo this right after."
           cancelLabel="Cancel"
-          confirmLabel="Remove project"
+          confirmLabel="Remove game"
           onCancel={close}
           onConfirm={() => {
             // Another game takes its place; with none left, the account goes back to a brand-new game.
             update((s) => {
               const [next, ...rest] = s.otherGames ?? [];
               return next ? { ...next, account: s.account, otherGames: rest } : { ...freshState(), account: s.account };
-            }, 'Project deleted');
+            }, 'Game deleted');
             close();
           }}
         />
@@ -699,11 +699,13 @@ function NotificationsTab() {
 
 export function SettingsPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (TABS.find((t) => t.id === params.get('tab'))?.id ?? 'account') as Tab;
+  // "projects" is the old name of the Games tab; keep old links working.
+  const requested = params.get('tab') === 'projects' ? 'games' : params.get('tab');
+  const tab: Tab = (TABS.find((t) => t.id === requested)?.id ?? 'account') as Tab;
   const label = TABS.find((t) => t.id === tab)!.label;
 
   return (
-    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Settings', to: '/settings' }, { label }]}>
+    <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Settings', to: '/settings' }, { label }]}>
       <main className="page">
         <div className="st-header">
           <h1 className="t-h2" style={{ color: '#000' }}>
@@ -725,7 +727,7 @@ export function SettingsPage() {
           </div>
         </div>
         {tab === 'account' && <AccountTab />}
-        {tab === 'projects' && <ProjectsTab />}
+        {tab === 'games' && <GamesTab />}
         {tab === 'notifications' && <NotificationsTab />}
       </main>
     </AppLayout>

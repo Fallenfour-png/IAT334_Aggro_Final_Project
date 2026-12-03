@@ -104,7 +104,7 @@ export function AnalyticsPage() {
   const isCardFiltered = (m: MetricCardData) => cardFiltered(m, view);
 
   return (
-    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Analytics' }]}>
+    <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Analytics' }]}>
       <main className={`page analytics ${overview ? '' : 'is-closed'}`}>
         {overview ? (
           <OverviewPanel
@@ -214,7 +214,7 @@ export function AnalyticsPage() {
             {!empty && state.project?.setupDone === false && (
               <div className="an-setup-note">
                 <p className="t-body-2 c-2">Finish setting up on Home to start pulling in your data.</p>
-                <button type="button" className="btn btn--link link-nav t-btn" onClick={() => navigate('/')}>
+                <button type="button" className="btn btn--link link-nav t-btn" onClick={() => navigate('/home')}>
                   Go to Home
                   <Icon name="arrow-right-18" size={18} tint />
                 </button>

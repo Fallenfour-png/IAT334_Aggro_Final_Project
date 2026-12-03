@@ -51,7 +51,7 @@ export function PlanPage() {
   };
 
   return (
-    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Planner' }]}>
+    <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Planner' }]}>
       <main className="page">
         <h1 className="t-h2" style={{ color: '#000' }}>
           Planner
