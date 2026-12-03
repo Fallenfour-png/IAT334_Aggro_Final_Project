@@ -984,7 +984,7 @@ const RANKED: { section: string; arrow: string; color: string; needs: 'wishlists
 /**
  * Performance Rankings sections: "Best Touchpoints" and "Worst Touchpoints" (the macro view; each
  * channel's detail lives in Conversion Points and Touchpoint Channels). Per conversion point, the
- * top row is the channel ranked first / last ("#1 · Out of 4 Touchpoints") and the bottom row is the
+ * top row is the channel ranked first / last ("#1 · Out of 4 TP(s)") and the bottom row is the
  * amount it brought in. Shares come from `periodSources`, so the ranking changes with the timeframe
  * and every amount matches the Conversion Points row of the same name. Steam cards need Steam
  * Wishlists set up, Discord cards Discord Members.
@@ -997,7 +997,7 @@ export function rankingSections(state: AppState, days: number, p: Presence = pre
   const base: Record<string, number> = { st: t.clicks, sw: t.wl, dt: Math.round(t.clicks * DISCORD_TRAFFIC_SHARE), dm: t.dm };
   const shown = p.tp.map((id) => CHIP_ROW[id]);
   const n = shown.length;
-  const outOf = `Out of ${n} Touchpoint${n === 1 ? '' : 's'}`;
+  const outOf = `Out of ${n} TP(s)`;
   const lu = (m: (typeof RANKED)[number]) => (m.needs === 'wishlists' ? '4h' : '30m');
   // Each conversion point's channels, best first.
   const ranked = metrics.map((m) => ({ m, list: src[m.section].filter(([row]) => shown.includes(row)).sort((a, b) => b[1] - a[1]) }));
