@@ -261,9 +261,10 @@ export const APPS: AppDef[] = [
           {
             type: 'choice',
             key: 'selectedOnly',
-            all: 'All Public Videos',
+            all: 'All Public Channel Videos',
             selected: 'Selected Videos Only',
-            field: { key: 'videos', label: 'Videos', placeholder: 'Video Title', options: VIDEOS_TT, multi: true, search: 'Search videos', heading: 'Public Videos' },
+            showSelectionCount: true,
+            field: { key: 'videos', label: 'Videos', placeholder: 'Video Titles', options: VIDEOS_TT, multi: true, search: 'Search videos', heading: 'Public Videos' },
           },
         ],
       },
