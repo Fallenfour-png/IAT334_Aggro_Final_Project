@@ -146,7 +146,7 @@ export const APPS: AppDef[] = [
     type: 'Storefront',
     group: 'recommended',
     description: 'Import wishlist additions, removals, and historical growth.',
-    meta: 'HOLLOW SIGNAL',
+    meta: 'Import Wishlist Analytics',
     connectedMeta: 'HOLLOW SIGNAL',
     subtitle: 'Configure wishlist and traffic for your game.',
     ssoHost: 'partner.steamgames.com',
