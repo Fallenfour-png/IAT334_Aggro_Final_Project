@@ -211,9 +211,23 @@
   letter-spacing: -0.01em;
 }
 
+.games-grid--empty {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
 .games-none {
-  grid-column: span 2;
-  align-self: center;
+  min-height: 204px;
+  padding: 32px 24px;
+  border: 1px solid var(--border);
+  border-radius: 18.352px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
 }
 
 .game-thumb {

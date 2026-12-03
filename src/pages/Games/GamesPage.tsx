@@ -135,7 +135,7 @@ export function GamesPage() {
             </Popover>
           </div>
 
-          <div className="games-grid">
+          <div className={`games-grid${!showOwned ? ' games-grid--empty' : ''}`}>
             {showOwned &&
               games.map(({ project, index }) => (
                 <article
@@ -163,8 +163,17 @@ export function GamesPage() {
                   </div>
                 </article>
               ))}
-            {owner === 'Shared with Me' && <p className="t-body-2 c-3 games-none">No games have been shared with you yet.</p>}
-            <button type="button" className="add-game" onClick={startNew} aria-label="Add a game">
+            {!showOwned && (
+              <div className="games-none">
+                <h3 className="t-h4 c-2">No shared games yet</h3>
+                <p className="t-body-2 c-2">Games shared with you will appear here.</p>
+                <button type="button" className="btn btn--link t-btn" onClick={startNew}>
+                  New Game
+                  <Icon name="arrow-right-18" size={18} tint />
+                </button>
+              </div>
+            )}
+            {showOwned && <button type="button" className="add-game" onClick={startNew} aria-label="Add a game">
               <span className="add-game__inner">
                 <span className="add-game__title">+ Add a game</span>
                 <span className="add-game__sub c-3">Create a dashboard for a new game here</span>
@@ -173,7 +182,7 @@ export function GamesPage() {
                   <Icon name="arrow-right-18" size={18} tint />
                 </span>
               </span>
-            </button>
+            </button>}
           </div>
         </div>
       </section>
