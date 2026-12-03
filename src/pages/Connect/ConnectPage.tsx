@@ -83,7 +83,7 @@ function AppCard({ app, conn, mode, onConnect, onEdit }: { app: AppDef; conn?: C
   return (
     <div className="app-card">
       <div className="app-card__top">
-        <img className="app-card__logo" src={app.logo} alt="" width={44} height={44} draggable={false} />
+        <img className={connected ? 'app-card__logo' : 'app-card__logo app-card__logo--disconnected'} src={app.logo} alt="" width={44} height={44} draggable={false} />
         <div className="app-card__id">
           <p className="app-card__name">{app.name}</p>
           <p className="app-card__meta">

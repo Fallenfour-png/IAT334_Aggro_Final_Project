@@ -94,6 +94,10 @@
   flex-shrink: 0;
 }
 
+.app-card__logo--disconnected {
+  filter: brightness(75%);
+}
+
 .app-card__id {
   flex: 1 1 auto;
   min-width: 0;
