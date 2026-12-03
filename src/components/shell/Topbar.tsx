@@ -136,7 +136,7 @@ export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
                   </div>
                   <p className="t-h4 c-1">You’re all caught up</p>
                   <p className="t-body-2 c-2" style={{ width: 320 }}>
-                    New connection data, due dates and goals that fall behind will show up here.
+                    New touchpoint data, due dates and goals that fall behind will show up here.
                   </p>
                 </div>
               ) : (

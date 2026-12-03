@@ -69,7 +69,7 @@ export interface Presence {
   members: boolean;
   steam: boolean;
   discord: boolean;
-  /** At least one touchpoint channel: shows New Connections and New Traffic. */
+  /** At least one touchpoint channel: shows New Touchpoints and New Traffic. */
   anyTp: boolean;
 }
 
@@ -108,7 +108,7 @@ export function filterGroups(p: Presence): FilterChip[][] {
     ],
     p.tp.length
       ? [
-          { id: 'tp', label: 'Connections', color: SERIES.touchpoints },
+          { id: 'tp', label: 'Touchpoints', color: SERIES.touchpoints },
           ...TP_SOURCES.filter((s) => p.tp.includes(s.id)).map((s) => ({ id: `tp-${s.id}` as FilterId, label: s.label, color: SERIES.touchpoints })),
         ]
       : [],
@@ -260,7 +260,7 @@ const MEMBERS_TRAFFIC_CUT = 0.25;
 /**
  * Filter rules:
  * - A hidden touchpoint chip (black) removes that channel's listed wishlists, Discord members,
- *   Steam traffic and Discord traffic, plus its posts from New Connections.
+ *   Steam traffic and Discord traffic, plus its posts from New Touchpoints.
  * - A hidden traffic chip (grey) removes only that source's Steam and Discord traffic.
  * Amounts are the numbers shown on the Conversion Points cards for the timeframe.
  * Things that aren't set up yet (see `presence`) are left out entirely: their posts don't show,
@@ -681,7 +681,7 @@ export const KEY_METRIC_SLOTS = 4;
 
 /**
  * Key Metrics row: every connected conversion point (Steam wishlists, Discord members) shows by
- * default, then New Connections and New Traffic once a touchpoint channel exists (see `presence`).
+ * default, then New Touchpoints and New Traffic once a touchpoint channel exists (see `presence`).
  * Goals only set the order: a conversion point with an open goal of its type comes first.
  * `removed` (from the filters) is subtracted, so hiding e.g. YouTube takes out the YouTube amounts
  * listed in Conversion Points. New Traffic is total traffic: into Steam plus into Discord (or the
@@ -725,7 +725,7 @@ export function keyMetrics(
     ...conversion.filter((c) => !c.goal).map((c) => c.card),
     ...(p.anyTp
       ? [
-          growthCard('New Connections', SERIES.touchpoints, Math.max(0, t.tp - r.tp), 1, days, '4h', 'touchpoints', fullTp, rateScale),
+          growthCard('New Touchpoints', SERIES.touchpoints, Math.max(0, t.tp - r.tp), 1, days, '4h', 'touchpoints', fullTp, rateScale),
           growthCard('New Traffic', TRAFFIC_SWATCH, Math.max(0, traffic - r.steamTraffic - r.discordTraffic), 0.576, days, '1h', 'traffic', fullTraffic, trafficRateScale),
         ]
       : []),
@@ -885,7 +885,7 @@ const SOCIAL: Partial<Record<TpSource, { views: string; follows: string; noun: s
 };
 
 /**
- * Connection Channels sections (Figma): only channels that exist yet (see `presence`).
+ * Touchpoint Channels sections (Figma): only channels that exist yet (see `presence`).
  * - TikTok / YouTube: posts (real touchpoints), views and followers / subscribers (the Home KPIs),
  *   and view → follow rates worked out from those.
  * - Events / Press: posts of that kind, and the UTM traffic they sent (same amounts as Conversion
@@ -982,8 +982,8 @@ const RANKED: { section: string; arrow: string; color: string; needs: 'wishlists
 ];
 
 /**
- * Performance Rankings sections: "Best Connections" and "Worst Connections" (the macro view; each
- * channel's detail lives in Conversion Points and Connection Channels). Per conversion point, the
+ * Performance Rankings sections: "Best Touchpoints" and "Worst Touchpoints" (the macro view; each
+ * channel's detail lives in Conversion Points and Touchpoint Channels). Per conversion point, the
  * top row is the channel ranked first / last ("#1 · Out of 4 Touchpoints") and the bottom row is the
  * amount it brought in. Shares come from `periodSources`, so the ranking changes with the timeframe
  * and every amount matches the Conversion Points row of the same name. Steam cards need Steam
@@ -997,7 +997,7 @@ export function rankingSections(state: AppState, days: number, p: Presence = pre
   const base: Record<string, number> = { st: t.clicks, sw: t.wl, dt: Math.round(t.clicks * DISCORD_TRAFFIC_SHARE), dm: t.dm };
   const shown = p.tp.map((id) => CHIP_ROW[id]);
   const n = shown.length;
-  const outOf = `Out of ${n} Connection${n === 1 ? '' : 's'}`;
+  const outOf = `Out of ${n} Touchpoint${n === 1 ? '' : 's'}`;
   const lu = (m: (typeof RANKED)[number]) => (m.needs === 'wishlists' ? '4h' : '30m');
   // Each conversion point's channels, best first.
   const ranked = metrics.map((m) => ({ m, list: src[m.section].filter(([row]) => shown.includes(row)).sort((a, b) => b[1] - a[1]) }));
@@ -1043,7 +1043,7 @@ export function rankingSections(state: AppState, days: number, p: Presence = pre
   });
 
   /**
-   * "Best Connections" / "Worst Connections": per conversion point, the channel ranked first / last
+   * "Best Touchpoints" / "Worst Touchpoints": per conversion point, the channel ranked first / last
    * (top row: its rank, bottom row: its amount). Worst only shows when there's more than one channel.
    */
   const pick = (id: string, title: string, color: string, at: (len: number) => number): Section => ({
@@ -1064,8 +1064,8 @@ export function rankingSections(state: AppState, days: number, p: Presence = pre
     ],
   });
   return [
-    pick('best', 'Best Connections', 'var(--positive)', () => 0),
-    ...(n > 1 ? [pick('worst', 'Worst Connections', 'var(--negative)', (len) => len - 1)] : []),
+    pick('best', 'Best Touchpoints', 'var(--positive)', () => 0),
+    ...(n > 1 ? [pick('worst', 'Worst Touchpoints', 'var(--negative)', (len) => len - 1)] : []),
   ];
 }
 

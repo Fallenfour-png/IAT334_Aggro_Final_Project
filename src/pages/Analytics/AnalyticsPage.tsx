@@ -182,7 +182,7 @@ export function AnalyticsPage() {
                   )}
                 </Popover>
               )}
-              <button type="button" className="icon-btn" aria-label="New connection" title="New connection" onClick={() => navigate('/connect')}>
+              <button type="button" className="icon-btn" aria-label="New touchpoint" title="New touchpoint" onClick={() => navigate('/connect')}>
                 <Icon name="plus-12" size={12} />
               </button>
             </div>
@@ -269,7 +269,7 @@ export function AnalyticsPage() {
           )}
           {!empty && channelSections.length > 0 && (
             <CollapsibleGroup
-              title="Connection Channels"
+              title="Touchpoint Channels"
               sections={channelSections}
               isFiltered={(s: Section) => view.isTpSourceHidden(s.id as TpSource)}
               isCardFiltered={isCardFiltered}

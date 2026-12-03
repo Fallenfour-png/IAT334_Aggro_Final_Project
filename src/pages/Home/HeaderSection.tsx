@@ -117,7 +117,7 @@ function TopPerformer({ onOpen }: { onOpen: (t: Touchpoint) => void }) {
           </div>
         </div>
       ) : (
-        <p className="t-body-2 c-3">No connections in the {state.range.toLowerCase()} yet.</p>
+        <p className="t-body-2 c-3">No touchpoints in the {state.range.toLowerCase()} yet.</p>
       )}
     </div>
   );

@@ -64,7 +64,7 @@ const DETAILS: Record<string, Detail> = {
 export function touchpointMetrics(t: Touchpoint): Metric[] {
   return t.analytics?.map((metric) => ({ label: metric.label, value: metric.value, note: metric.delta ?? '' }))
     ?? DETAILS[t.id]?.metrics
-    ?? [{ label: 'Wishlists attributed', value: formatNumber(t.wishlists), note: 'From this connection' }];
+    ?? [{ label: 'Wishlists attributed', value: formatNumber(t.wishlists), note: 'From this touchpoint' }];
 }
 
 function touchpointCaption(t: Touchpoint): string {
@@ -93,9 +93,9 @@ export function TouchpointEditDialog({ touchpoint, onClose }: { touchpoint: Touc
   const { requestLeave, confirmation } = useUnsavedChanges(dirty);
   const set = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) => setDraft((previous) => ({ ...previous, [key]: value }));
   const errors = {
-    title: !draft.title.trim() ? 'Enter a connection title.' : undefined,
+    title: !draft.title.trim() ? 'Enter a touchpoint title.' : undefined,
     platform: !draft.platform.trim() ? 'Enter the platform or publication name.' : undefined,
-    date: !draft.date ? 'Choose the date of this connection.' : undefined,
+    date: !draft.date ? 'Choose the date of this touchpoint.' : undefined,
     link: draft.link.trim() !== '' && !validLink(draft.link.trim()) ? 'Enter a full link starting with https:// or http://, or leave it empty.' : undefined,
   };
   const save = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -118,12 +118,12 @@ export function TouchpointEditDialog({ touchpoint, onClose }: { touchpoint: Touc
     <Dialog title="Edit Connection" subtitle={`Edit your ${touchpoint.platform} connection`} onClose={() => requestLeave(onClose)}>
       <div className="field">
         <FieldLabel required>Title</FieldLabel>
-        <TextField label="Connection title" value={draft.title} onChange={(value) => set('title', value)} error={tried ? errors.title : undefined} />
+        <TextField label="Touchpoint title" value={draft.title} onChange={(value) => set('title', value)} error={tried ? errors.title : undefined} />
       </div>
       <div className="field-row">
         <div className="field">
           <FieldLabel>Type</FieldLabel>
-          <SelectField label="Connection type" value={draft.kind} options={TYPES} onChange={(value) => set('kind', value)} />
+          <SelectField label="Touchpoint type" value={draft.kind} options={TYPES} onChange={(value) => set('kind', value)} />
         </div>
         <div className="field">
           <FieldLabel required>Platform</FieldLabel>
@@ -132,7 +132,7 @@ export function TouchpointEditDialog({ touchpoint, onClose }: { touchpoint: Touc
       </div>
       <div className="field">
         <FieldLabel required>Date</FieldLabel>
-        <DateField label="Connection date" value={draft.date} onChange={(value) => set('date', value)} error={tried ? errors.date : undefined} />
+        <DateField label="Touchpoint date" value={draft.date} onChange={(value) => set('date', value)} error={tried ? errors.date : undefined} />
       </div>
       <div className="field">
         <FieldLabel>Post caption</FieldLabel>
@@ -142,7 +142,7 @@ export function TouchpointEditDialog({ touchpoint, onClose }: { touchpoint: Touc
       </div>
       <div className="field">
         <FieldLabel>Link</FieldLabel>
-        <TextField label="Connection link" value={draft.link} onChange={(value) => set('link', value)} placeholder="https://" error={tried ? errors.link : undefined} />
+        <TextField label="Touchpoint link" value={draft.link} onChange={(value) => set('link', value)} placeholder="https://" error={tried ? errors.link : undefined} />
       </div>
       <div className="dialog-actions">
         <button type="button" className="btn btn--cancel t-btn" onClick={() => requestLeave(onClose)}>Cancel</button>

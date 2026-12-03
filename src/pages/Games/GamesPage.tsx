@@ -203,7 +203,7 @@ export function GamesPage() {
         <StackedConfirm
           tone="danger"
           title={`Remove ${deleting.name}?`}
-          body="Its goals, events, funds, connections will be removed."
+          body="Its goals, events, funds, touchpoints and connections will be removed."
           cancelLabel="Cancel"
           confirmLabel="Remove project"
           onCancel={() => setDeleting(null)}

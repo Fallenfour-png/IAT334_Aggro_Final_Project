@@ -26,7 +26,7 @@
   position: relative;
 }
 
-/* Centred column holding the Insights, Key Metrics, Connection Channels and Conversion Points
+/* Centred column holding the Insights, Key Metrics, Touchpoint Channels and Conversion Points
  * cards: 1200 design px (can still shrink if the window is too narrow). */
 .an-main {
   flex: 0 1 calc(1200 * var(--u));
@@ -538,7 +538,7 @@
   padding: calc(1 * var(--u)) calc(6 * var(--u));
   border-radius: 4px;
 }
-/* Red / grey versions of the green .pill--positive (Connection Channels, Worst Connections). */
+/* Red / grey versions of the green .pill--positive (Touchpoint Channels, Worst Touchpoints). */
 .pill--negative {
   background: var(--negative-tint);
   color: var(--negative);
@@ -547,7 +547,7 @@
   background: #eef0f3;
   color: var(--text-2);
 }
-/* Same colours as text only, no background (Best / Worst Connections amount cards). */
+/* Same colours as text only, no background (Best / Worst Touchpoints amount cards). */
 .m-card__rate-text--positive {
   color: var(--positive);
 }

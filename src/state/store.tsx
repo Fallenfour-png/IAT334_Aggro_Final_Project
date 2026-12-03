@@ -30,7 +30,6 @@ function withCleanMeta(s: AppState): AppState {
   const fix = (w: Workspace): Workspace => ({
     ...w,
     project: w.project && { ...w.project, tagline: cleanMeta(w.project.tagline), tags: w.project.tags.map(cleanMeta) },
-    kpis: w.kpis.map((k) => k.label === 'Touchpoints Live' ? { ...k, label: 'Connections Live' } : k),
     touchpoints: w.touchpoints.map((t) => ({ ...t, stats: cleanMeta(t.stats) })),
     notifications: w.notifications.map((n) => ({ ...n, meta: cleanMeta(n.meta) })),
   });
@@ -245,7 +244,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         update((s) => {
           const exists = s.touchpoints.some((x) => x.id === t.id);
           return { ...s, touchpoints: exists ? s.touchpoints.map((x) => (x.id === t.id ? t : x)) : [t, ...s.touchpoints] };
-        }, 'Connection saved'),
+        }, 'Touchpoint saved'),
     }),
     [state, toast, update, undoToast],
   );
