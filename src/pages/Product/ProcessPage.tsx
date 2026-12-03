@@ -1,11 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { ProcessSubNav } from './ProcessSubNav';
 import { Sitemap } from './Sitemap';
-import competitor from '../../assets/marketing/p-competitor.webp';
-import competitorThumb from '../../assets/marketing/p-competitor-thumb.webp';
-import earlyHome from '../../assets/marketing/p-early-home.webp';
-import earlyCalendar from '../../assets/marketing/p-early-calendar.webp';
-import homeDashboard from '../../assets/marketing/home-dashboard.webp';
 import placeholderIcon from '../../assets/marketing/p-placeholder.svg';
 import tNav from '../../assets/marketing/t-nav.webp';
 import tFilter from '../../assets/marketing/t-filter.webp';
@@ -19,22 +14,34 @@ import tPlan from '../../assets/marketing/t-plan.webp';
 import tTop from '../../assets/marketing/t-top.webp';
 import tGoal from '../../assets/marketing/t-goal.webp';
 import tEvent from '../../assets/marketing/t-event.webp';
-import tFunds from '../../assets/marketing/t-funds.webp';
-import tOnboard from '../../assets/marketing/t-onboard.webp';
-import plannerAdd from '../../assets/marketing/planner-add.webp';
-import connectTiktok from '../../assets/marketing/connect-tiktok.webp';
-import featureFind from '../../assets/marketing/feature-find.webp';
-import resultErrors from '../../assets/marketing/r-errors.webp';
-import resultTerms from '../../assets/marketing/r-terms.webp';
+import { shot, sizes, type Shot } from './shots';
+import { APP_TITLE } from './ProductLayout';
+
+const competitor = shot('p-competitor');
+const competitorThumb = shot('p-competitor-thumb');
+const earlyHome = shot('p-early-home');
+const earlyCalendar = shot('p-early-calendar');
+const homeDashboard = shot('home-dashboard');
+const tFunds = shot('t-funds');
+const tOnboard = shot('t-onboard');
+const plannerAdd = shot('planner-add');
+const connectTiktok = shot('connect-tiktok');
+const featureFind = shot('feature-find');
+const resultErrors = shot('r-errors');
+const resultTerms = shot('r-terms');
 
 /** Figma image fills that are scaled/offset inside their frame (percent of the frame). */
 type Crop = { w?: string; h?: string; left?: string; top?: string };
 
-function Shot({ src, alt = '', crop, className = '' }: { src: string; alt?: string; crop?: Crop; className?: string }) {
+/** A framed screenshot; `slot` is the frame's width at 1440 and at 1920 (a crop wider than the frame scales it up). */
+function ShotFrame({ img, slot, alt = '', crop, className = '' }: { img: Shot; slot: [number, number]; alt?: string; crop?: Crop; className?: string }) {
+  const k = crop?.w ? parseFloat(crop.w) / 100 : 1;
   return (
     <div className={`mk-shot ${className}`}>
       <img
-        src={src}
+        src={img.src}
+        srcSet={img.srcSet}
+        sizes={sizes(Math.round(slot[0] * k), Math.round(slot[1] * k))}
         alt={alt}
         className={crop ? 'mk-shot__crop' : undefined}
         style={crop && { width: crop.w ?? '100%', height: crop.h ?? '100%', left: crop.left ?? 0, top: crop.top ?? 0 }}
@@ -43,7 +50,7 @@ function Shot({ src, alt = '', crop, className = '' }: { src: string; alt?: stri
   );
 }
 
-const EVOLUTION: { n: string; label: string; img: string; crop: Crop }[] = [
+const EVOLUTION: { n: string; label: string; img: Shot; crop: Crop }[] = [
   { n: '01', label: 'Competitor research', img: competitorThumb, crop: { h: '134.65%' } },
   { n: '02', label: 'Early prototype', img: earlyHome, crop: { w: '118.42%' } },
   { n: '03', label: 'Usability testing', img: earlyCalendar, crop: { w: '125.49%' } },
@@ -53,7 +60,7 @@ const EVOLUTION: { n: string; label: string; img: string; crop: Crop }[] = [
 const META = [
   { label: 'COURSE', lines: ['IAT 334 · D101', 'Simon Fraser University'] },
   { label: 'TEACHING TEAM', lines: ['Paul Brokenshire (instructor)', 'Aimi Gabdulkhamit (TA)'] },
-  { label: 'DELIVERABLE', lines: ['Responsive web app', 'Live on GitHub Pages'] },
+  { label: 'DELIVERABLE', lines: ['Web app', 'Live on GitHub Pages'] },
 ];
 
 const RESEARCH_STATS = [
@@ -178,7 +185,7 @@ const TEST_STATS = [
 
 type Severity = 'High' | 'Medium' | 'Low';
 
-const SAW: { title: string; body: string; severity: Severity; seen: string; img: string; alt: string; crop?: Crop; tall: boolean }[] = [
+const SAW: { title: string; body: string; severity: Severity; seen: string; img: Shot; alt: string; crop?: Crop; tall: boolean }[] = [
   { title: 'Funds and events were hard to find', body: 'Adding them was “out of the way” at the bottom, and bookmarking a fund did nothing.', severity: 'High', seen: '3 of 6', img: tFunds, alt: 'The old Plan page with Upcoming Funds and Events at the bottom', tall: true },
   { title: 'Too much on first view', body: 'Screens felt cluttered, so the main insight about which touchpoints drive conversions got buried.', severity: 'High', seen: '4 of 6', img: earlyHome, alt: 'The early Home page', crop: { w: '100.07%', h: '100.92%', left: '-0.03%' }, tall: true },
   { title: 'The calendar didn’t act like one', body: 'People expected to click a day to add events and funds, and to preview anything scheduled on hover.', severity: 'Medium', seen: '3 of 6', img: earlyCalendar, alt: 'The early calendar', crop: { h: '110.8%', top: '-0.04%' }, tall: false },
@@ -195,13 +202,13 @@ const ISSUES: { issue: string; seen: string; severity: Severity; response: strin
   { issue: 'Duplicate “New game” button, no project image overlay', seen: '2 of 6', severity: 'Low', response: 'Extra button removed and image overlay added.' },
 ];
 
-const RESULTS: { title: string; body: string; img: string; alt: string; crop?: Crop; flat?: boolean }[] = [
+const RESULTS: { title: string; body: string; img: Shot; alt: string; crop?: Crop; flat?: boolean }[] = [
   { title: 'Click a day to add', body: 'The calendar now opens an add menu for goals, events and funds right on the selected day.', img: plannerAdd, alt: 'The Planner add menu on a selected day' },
   { title: 'Clear content selection', body: 'Each connection explains which content Aggro tracks and counts in your reports.', img: connectTiktok, alt: 'TikTok connection settings' },
   { title: 'A calmer Home', body: 'Home focuses on the campaign, key numbers, goals and upcoming events & funds.', img: homeDashboard, alt: 'The final Home page' },
   { title: 'Events & funds replace milestones', body: 'Milestones felt like goals with an event or fund attached, so events and funds now have their own place.', img: featureFind, alt: 'Find Events & Funds', crop: { h: '110.62%', top: '-5.31%' } },
   { title: 'Clear errors, more control', body: 'Forms for goals, events and funds now flag problems inline and let you edit, reschedule or remove entries.', img: resultErrors, alt: 'The Add Goal form with inline errors', crop: { w: '119.58%', h: '100.78%', left: '-11.32%', top: '-0.46%' }, flat: true },
-  { title: 'Clarified Terminology', body: 'Terminology was standardized across site along with providing a legend to provide additional clarity', img: resultTerms, alt: 'Analytics Insights with its legend', crop: { w: '146.52%', h: '143.03%', left: '-24.95%', top: '-6.63%' } },
+  { title: 'Clarified terminology', body: 'Terminology is now consistent across the site, with a legend for extra clarity.', img: resultTerms, alt: 'Analytics Insights with its legend', crop: { w: '146.52%', h: '143.03%', left: '-24.95%', top: '-6.63%' } },
 ];
 
 function Pill({ severity }: { severity: Severity }) {
@@ -222,6 +229,10 @@ function StageHeading({ title, intro, children }: { title: string; intro: string
 export function ProcessPage() {
   useEffect(() => {
     document.title = 'Our process · Aggro';
+    // The app pages don't set their own title, so hand back the app's one when leaving.
+    return () => {
+      document.title = APP_TITLE;
+    };
   }, []);
 
   return (
@@ -234,7 +245,7 @@ export function ProcessPage() {
         <div className="mk-evolution">
           {EVOLUTION.map((e) => (
             <figure key={e.n} className="mk-evolution__stage">
-              <Shot src={e.img} crop={e.crop} className="mk-evolution__thumb" />
+              <ShotFrame img={e.img} slot={[285, 345]} crop={e.crop} className="mk-evolution__thumb" />
               <figcaption>
                 <span className="mk-caption">{e.n}</span>
                 <span>{e.label}</span>
@@ -348,7 +359,7 @@ export function ProcessPage() {
               Aggro is a marketing planning and tracking tool for solo and indie developers. They market their games everywhere but can’t tell what’s working. Aggro puts their marketing on the same timeline as their development milestones and audience growth, so they can see which efforts pay off and where to focus next.
             </p>
           </div>
-          <h3 className="mk-h4">What we found</h3>
+          <h3 className="mk-h3 mk-ink">What we found</h3>
           <div className="mk-grid-4">
             {FINDINGS.map((f) => (
               <article key={f.title} className="mk-tile mk-tile--raised mk-finding">
@@ -358,7 +369,7 @@ export function ProcessPage() {
             ))}
           </div>
           <div className="mk-competitive">
-            <Shot src={competitor} alt="Hootsuite’s publishing calendar and analytics" className="mk-competitive__shot" />
+            <ShotFrame img={competitor} slot={[602, 722]} alt="Hootsuite’s publishing calendar and analytics" className="mk-competitive__shot" />
             <div className="mk-competitive__copy">
               <p className="mk-eyebrow">Competitive analysis</p>
               <h3 className="mk-h3">Existing tools are siloed.</h3>
@@ -656,11 +667,11 @@ export function ProcessPage() {
             </article>
           ))}
         </div>
-        <h3 className="mk-h4">What we saw</h3>
+        <h3 className="mk-h3 mk-ink">What we saw</h3>
         <div className="mk-saw">
           {SAW.map((f) => (
             <figure key={f.title} className="mk-saw__fig">
-              <Shot src={f.img} alt={f.alt} crop={f.crop} className={`mk-saw__shot${f.tall ? ' mk-saw__shot--tall' : ''}`} />
+              <ShotFrame img={f.img} slot={[584, 704]} alt={f.alt} crop={f.crop} className={`mk-saw__shot${f.tall ? ' mk-saw__shot--tall' : ''}`} />
               <figcaption>
                 <span className="mk-saw__tags">
                   <Pill severity={f.severity} />
@@ -672,7 +683,7 @@ export function ProcessPage() {
             </figure>
           ))}
         </div>
-        <h3 className="mk-h4">More issues and what we did</h3>
+        <h3 className="mk-h3 mk-ink">More issues and what we did</h3>
         <div className="mk-issues" role="table" aria-label="More issues and what we did">
           <div className="mk-issues__row mk-issues__row--head mk-caption" role="row">
             <span role="columnheader">Issue</span>
@@ -715,7 +726,7 @@ export function ProcessPage() {
         <div className="mk-results">
           {RESULTS.map((r) => (
             <figure key={r.title} className="mk-result">
-              <Shot src={r.img} alt={r.alt} crop={r.crop} className={`mk-result__shot${r.flat ? ' mk-result__shot--flat' : ''}`} />
+              <ShotFrame img={r.img} slot={[384, 464]} alt={r.alt} crop={r.crop} className={`mk-result__shot${r.flat ? ' mk-result__shot--flat' : ''}`} />
               <figcaption>
                 <span className="mk-h4">{r.title}</span>
                 <span className="mk-body-2">{r.body}</span>

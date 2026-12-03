@@ -2,16 +2,19 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../state/store';
 
 /**
- * "Try live demo": open the Games screen so the visitor picks a project.
- * The demo data only comes back when no demo project is left (an empty account,
- * or every project removed), so a returning visitor keeps their own changes.
+ * "Try live demo": open the Hollow Signal demo game's Home. If it isn't the open game it is switched in;
+ * the demo data only comes back when no demo game is left (an empty account, or it was removed),
+ * so a returning visitor keeps their own changes.
  */
 export function useTryDemo() {
-  const { state, reset } = useStore();
+  const { state, reset, switchGame } = useStore();
   const navigate = useNavigate();
   return () => {
-    const hasDemo = [state, ...(state.otherGames ?? [])].some((w) => w.seed === 'demo' && w.project);
-    if (!hasDemo) reset('demo');
-    navigate('/games');
+    if (!(state.seed === 'demo' && state.project)) {
+      const index = (state.otherGames ?? []).findIndex((w) => w.seed === 'demo' && w.project);
+      if (index >= 0) switchGame(index);
+      else reset('demo');
+    }
+    navigate('/home');
   };
 }

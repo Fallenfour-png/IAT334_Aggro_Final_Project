@@ -15,7 +15,7 @@ export function inRange(t: Touchpoint, rangeDays: number): boolean {
 
 /**
  * Figma Home (3726:60269) "Project Header": game cover, title + edit, campaign line and
- * progress, then Top Performer with the "View connections →" link (→ Connect) and "Switch Project" (→ Games screen).
+ * progress, then Top Performer with the "View connections →" link (→ Connect) and "Switch Game" (→ Games screen).
  */
 export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touchpoint) => void }) {
   const { state } = useStore();
@@ -32,7 +32,7 @@ export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touc
         <div className="project-info__top">
           <div className="title-row">
             <h1 className="t-h1 c-1 nowrap">{project.name}</h1>
-            <button type="button" className="icon-btn" aria-label="Edit project" onClick={() => navigate('/settings?tab=projects')}>
+            <button type="button" className="icon-btn" aria-label="Edit game" onClick={() => navigate('/settings?tab=games')}>
               <Icon name="edit-sm" size={16} tint />
             </button>
           </div>
@@ -53,7 +53,7 @@ export function ProjectHeader({ onOpenTouchpoint }: { onOpenTouchpoint: (t: Touc
         <div className="header-side__actions">
           <LinkButton nav label="View connections" onClick={() => navigate('/connect')} />
           <button type="button" className="btn btn--cancel t-btn switch-btn" onClick={() => navigate('/games')}>
-            Switch Project
+            Switch Game
             <Icon name="switch-18" size={18} tint />
           </button>
         </div>

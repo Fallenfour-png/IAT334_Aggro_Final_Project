@@ -4,14 +4,14 @@ export const PROCESS_SECTIONS = [
   { id: 'research', label: 'Research' },
   { id: 'concept', label: 'Concept' },
   { id: 'personas', label: 'Personas' },
-  { id: 'prototyping', label: 'Prototyping' },
+  { id: 'prototyping', label: 'Structure & style' },
   { id: 'interactive-prototype', label: 'Interactive prototype' },
   { id: 'testing', label: 'Testing' },
   { id: 'results', label: 'Results' },
 ] as const;
 
-/** Nav (91) + sub nav (61): a section counts as current once its top passes under both bars. */
-const OFFSET = 152;
+/** Nav (79) + sub nav (61): a section counts as current once its top passes under both bars. */
+const OFFSET = 140;
 
 /** Figma "Sub nav · Process": sticky tabs that jump to each stage and follow the scroll. */
 export function ProcessSubNav() {

@@ -37,7 +37,14 @@ function AvatarMenu() {
             }}
           />
           <MenuOption
-            label="Switch project"
+            label="View product"
+            onSelect={() => {
+              close();
+              navigate('/');
+            }}
+          />
+          <MenuOption
+            label="Switch game"
             onSelect={() => {
               close();
               navigate('/games');
@@ -47,7 +54,7 @@ function AvatarMenu() {
             label="Log out"
             onSelect={() => {
               close();
-              navigate('/games');
+              navigate('/');
             }}
           />
           <div className="menu-divider" />

@@ -3,6 +3,9 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useTryDemo } from './useTryDemo';
 import './product.css';
 
+/** Tab title for the app (index.html); product pages set their own and restore this on leave. */
+export const APP_TITLE = 'Aggro';
+
 export const GITHUB_URL = 'https://github.com/Fallenfour-png/IAT334_Aggro_Final_Project';
 
 const TEAM = [

@@ -18,7 +18,7 @@ import { useScrollLock } from '../../lib/useScrollLock';
 
 const OWNERSHIP = ['Owned by Me', 'Shared with Me', 'All games'] as const;
 
-/** Figma "setup home": the start of onboarding (Settings → Projects → New Project opens it with the wizard). */
+/** Figma "setup home": the start of onboarding (Settings → Games → New Game opens it with the wizard). */
 export function GamesPage() {
   const { state, switchGame, update } = useStore();
   const navigate = useNavigate();
@@ -57,16 +57,19 @@ export function GamesPage() {
   const startNew = () => setParams({ new: '1' });
 
   const links = [
-    { label: 'Dashboard', to: '/home' },
+    { label: 'Home', to: '/home' },
     { label: 'Planner', to: '/plan' },
     { label: 'Analytics', to: '/analytics' },
-    { label: 'Connections', to: '/connect' },
+    { label: 'Connect', to: '/connect' },
   ];
 
   return (
     <div className="games-screen">
       <header className="topbar topbar--plain">
-        <p className="t-body c-1">Aggro.</p>
+        {/* Same wordmark as the product site */}
+        <p className="games-logo">
+          aggro<span>.</span>
+        </p>
         <div className="topbar-actions">
           <span className="bell no-unread">
             <img src={iconUrl('topbar-notifications')} alt="" />
@@ -80,12 +83,20 @@ export function GamesPage() {
             )}
           >
             {(close) => (
-              <button type="button" className="menu-option" role="menuitem" onClick={() => {
-                close();
-                navigate('/games');
-              }}>
-                <span className="t-btn">Logout</span>
-              </button>
+              <>
+                <button type="button" className="menu-option" role="menuitem" onClick={() => {
+                  close();
+                  navigate('/');
+                }}>
+                  <span className="t-btn">View product</span>
+                </button>
+                <button type="button" className="menu-option" role="menuitem" onClick={() => {
+                  close();
+                  navigate('/');
+                }}>
+                  <span className="t-btn">Log out</span>
+                </button>
+              </>
             )}
           </Popover>
         </div>
@@ -99,10 +110,6 @@ export function GamesPage() {
             </h1>
             <p className="games-hero__sub c-2">Manage your games or add a new one.</p>
           </div>
-          <button type="button" className="cta games-new" onClick={startNew}>
-            <span className="t-body">New Game</span>
-            <Icon name="plus-white" size={20} />
-          </button>
         </div>
       </section>
 
@@ -194,7 +201,7 @@ export function GamesPage() {
             setContextMenu(null);
           }}>
             <Icon name="delete-outline" size={20} tint />
-            Remove project
+            Remove game
           </button>
         </div>
       )}
@@ -205,14 +212,14 @@ export function GamesPage() {
           title={`Remove ${deleting.name}?`}
           body="Its goals, events, funds, touchpoints and connections will be removed."
           cancelLabel="Cancel"
-          confirmLabel="Remove project"
+          confirmLabel="Remove game"
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             update((s) => {
               if (s.project === deleting) return withoutGame(s, null);
               const index = (s.otherGames ?? []).findIndex((w) => w.project === deleting);
               return index < 0 ? s : withoutGame(s, index);
-            }, 'Project deleted');
+            }, 'Game deleted');
             setDeleting(null);
           }}
         />

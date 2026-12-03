@@ -95,7 +95,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
       title: 'Connect Your Platform(s)',
       detail: 'Connect your platform to start tracking performance.',
       done: progress.connect,
-      action: progress.connect ? 'Add Another' : 'New Connections',
+      action: progress.connect ? 'Add Another' : 'Add connections',
       onClick: () => navigate('/connect'),
     },
     {
@@ -114,7 +114,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
       detail: 'Enter your game’s name and upload an image to get started.',
       done: true,
       action: 'Edit Name',
-      onClick: () => navigate('/settings?tab=projects'),
+      onClick: () => navigate('/settings?tab=games'),
     },
   ];
   const complete = steps.filter((s) => s.done).length;

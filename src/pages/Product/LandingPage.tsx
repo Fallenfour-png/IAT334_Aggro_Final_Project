@@ -1,12 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CtaBand } from './CtaBand';
 import { StepsTabs } from './StepsTabs';
 import { useTryDemo } from './useTryDemo';
-import homeDashboard from '../../assets/marketing/home-dashboard.webp';
-import featureAnalytics from '../../assets/marketing/feature-analytics.webp';
-import featurePlanner from '../../assets/marketing/feature-planner.webp';
-import featureFind from '../../assets/marketing/feature-find.webp';
 import iconTrend from '../../assets/marketing/icon-trend.svg';
 import iconGrid from '../../assets/marketing/icon-grid.svg';
 import iconChart from '../../assets/marketing/icon-chart.svg';
@@ -17,18 +13,29 @@ import logoDiscord from '../../assets/marketing/logo-discord.svg';
 import logoYoutube from '../../assets/marketing/logo-youtube.svg';
 import logoTiktok from '../../assets/marketing/logo-tiktok.svg';
 import logoItch from '../../assets/marketing/logo-itch.svg';
+import logoInstagram from '../../assets/marketing/logo-instagram.svg';
+import logoPatreon from '../../assets/marketing/logo-patreon.svg';
 import logoTiktokAccent from '../../assets/marketing/logo-tiktok-accent.svg';
+import { shot, sizes, zoom, type Shot } from './shots';
+import { APP_TITLE } from './ProductLayout';
+
+const homeDashboard = shot('home-dashboard');
+const featureAnalytics = shot('feature-analytics');
+const featurePlanner = shot('feature-planner');
+const featureFind = shot('feature-find');
 
 const PLATFORMS = [
   { name: 'Steam', logo: logoSteam, w: 26, h: 29.7 },
   { name: 'Discord', logo: logoDiscord, w: 26, h: 23.111 },
   { name: 'YouTube', logo: logoYoutube, w: 26, h: 23.111 },
   { name: 'TikTok', logo: logoTiktok, w: 21, h: 24 },
+  { name: 'Instagram', logo: logoInstagram, w: 24, h: 24 },
+  { name: 'Patreon', logo: logoPatreon, w: 22, h: 22 },
   { name: 'itch.io', logo: logoItch, w: 24, h: 24 },
 ];
 
 const REASONS = [
-  { icon: iconGrid, title: 'One place for everything', body: 'All five platforms in one dashboard, instead of tabs and spreadsheets.' },
+  { icon: iconGrid, title: 'One place for everything', body: 'All seven platforms in one dashboard, instead of tabs and spreadsheets.' },
   { icon: iconChart, title: 'Know what’s working', body: 'Every post, press feature and event is traced back to the wishlists it brought in.' },
   { icon: iconCalendar, title: 'Never miss your moment', body: 'Festival and fund deadlines sit on your Planner with a countdown.' },
   { icon: iconGamepad, title: 'Made for developers', body: 'Plain-language labels and simple goals, so you don’t need a marketing background.' },
@@ -36,13 +43,17 @@ const REASONS = [
 
 type Crop = { w: string; h: string; left: string; top: string };
 
-const FEATURES: { title: string; body: string; bullets: string[]; img: string; alt: string; crop?: Crop }[] = [
+/** Feature frames are 640×420; zoomed in where the subject fits whole (overlays always stay fully visible). */
+const FEATURE_FRAME = 640 / 420;
+
+const FEATURES: { title: string; body: string; bullets: string[]; img: Shot; alt: string; crop?: Crop }[] = [
   {
     title: 'See the bigger picture behind your game’s growth.',
     body: 'See how your marketing activities line up with changes in wishlists and player engagement, giving you the context to make your next move.',
     bullets: ['Goals with live progress toward your targets', 'Key metrics from every connected platform', 'An activity feed of your latest posts and press'],
     img: homeDashboard,
-    alt: 'The Home dashboard for the Hollow Signal demo project',
+    alt: 'Key metrics and goals on the Hollow Signal Home dashboard',
+    crop: zoom('home-dashboard', FEATURE_FRAME, 80 / 1440, 0.32, 0.72),
   },
   {
     title: 'Find out which activities actually work.',
@@ -80,8 +91,31 @@ const FUNNEL_COL = 772;
 /** Figma "Landing page · v2 · Colour" (46:220). */
 export function LandingPage() {
   const tryDemo = useTryDemo();
+  const funnel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     document.title = 'Aggro';
+    // The app pages don't set their own title, so hand back the app's one when leaving.
+    return () => {
+      document.title = APP_TITLE;
+    };
+  }, []);
+
+  // The funnel bars grow in the first time they scroll into view (skipped with reduced motion).
+  useEffect(() => {
+    const el = funnel.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.85) return;
+    el.classList.add('is-armed');
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        el.classList.add('is-in');
+        io.disconnect();
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   return (
@@ -100,22 +134,23 @@ export function LandingPage() {
             <button type="button" className="mk-btn mk-btn--primary" onClick={tryDemo}>
               Try live demo
             </button>
-            <Link to="/process" className="mk-btn mk-btn--outline">
-              See how we designed it
+            <Link to="/how-it-works" className="mk-btn mk-btn--outline">
+              How it works
             </Link>
           </div>
         </div>
         <div className="mk-hero__visual">
           <div className="mk-shot mk-shot--top mk-hero__shot">
-            <img src={homeDashboard} alt="The Home dashboard for the Hollow Signal demo project" />
+            <img {...homeDashboard} sizes={sizes(662, 902)} alt="The Home dashboard for the Hollow Signal demo game" />
           </div>
           <div className="mk-float-stat">
             <span className="mk-icon-tile">
               <img src={iconTrend} alt="" width={20} height={20} />
             </span>
             <span className="mk-float-stat__text">
-              <span className="mk-h4">+84 wishlists</span>
-              <span className="mk-body-2 mk-c2">from one TikTok post this week</span>
+              {/* Matches the Top Performer in the dashboard behind it (press feature, +221) */}
+              <span className="mk-h4">+221 wishlists</span>
+              <span className="mk-body-2 mk-c2">from one press feature this week</span>
               <span className="mk-caption mk-c3">Sample data</span>
             </span>
           </div>
@@ -168,7 +203,9 @@ export function LandingPage() {
               </div>
               <div className="mk-shot mk-feature__shot">
                 <img
-                  src={f.img}
+                  src={f.img.src}
+                  srcSet={f.img.srcSet}
+                  sizes={sizes(Math.round(640 * (f.crop ? parseFloat(f.crop.w) / 100 : 1)), Math.round(823 * (f.crop ? parseFloat(f.crop.w) / 100 : 1)))}
                   alt={f.alt}
                   className={f.crop ? 'mk-shot__crop' : undefined}
                   style={f.crop && { width: f.crop.w, height: f.crop.h, left: f.crop.left, top: f.crop.top }}
@@ -198,9 +235,9 @@ export function LandingPage() {
               </span>
             </div>
             <p className="mk-h4">Devlog #12: First look at the boss fight</p>
-            <span className="mk-chip mk-caption">Top performer this week</span>
+            <span className="mk-chip mk-caption">Top TikTok this week</span>
           </article>
-          <div className="mk-funnel">
+          <div ref={funnel} className="mk-funnel">
             {FUNNEL.map((s, i) => (
               <div key={s.label} className="mk-funnel__stage">
                 <div className={`mk-funnel__bar mk-funnel__bar--${i + 1}`} style={{ width: `${(s.width / FUNNEL_COL) * 100}%` }}>
@@ -212,12 +249,12 @@ export function LandingPage() {
             ))}
           </div>
         </div>
-        <p className="mk-body-2">Sample data from the Hollow Signal demo project.</p>
+        <p className="mk-body-2">Sample data from the Hollow Signal demo game.</p>
       </section>
 
       <StepsTabs />
 
-      <CtaBand title="See Aggro in action." sub="Explore the Hollow Signal demo project, or read how we designed it." />
+      <CtaBand title="See Aggro in action." sub="Explore the Hollow Signal demo game, or read how we designed it." />
     </>
   );
 }

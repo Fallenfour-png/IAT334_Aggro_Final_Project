@@ -37,8 +37,8 @@ export function Sidebar() {
         ))}
       </nav>
       <div className="sidebar-spacer" />
-      {/* Log out returns to project selection (the Games screen). */}
-      <button type="button" className="nav-item" onClick={() => navigate('/games')}>
+      {/* Log out returns to the product site (user request, 2026-12-03). */}
+      <button type="button" className="nav-item" onClick={() => navigate('/')}>
         <NavIcon icon="nav-logout" />
         <span className="t-sub2">Log out</span>
       </button>
