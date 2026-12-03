@@ -212,7 +212,7 @@ export const APPS: AppDef[] = [
           { type: 'toggle', key: 'videoPerformance', title: 'Video Performance', detail: 'Track views, likes, comments, and shares across your videos.' },
           { type: 'toggle', key: 'subscriberGrowth', title: 'Subscriber Growth', detail: 'Track subscribers gained and lost over time.' },
           { type: 'toggle', key: 'watchTime', title: 'Watch Time & Retention', detail: 'Import watch time and average view duration.' },
-          { type: 'toggle', key: 'autoTracking', title: 'Automatic Video Tracking', detail: 'Add newly published videos to your Aggro selected videos.' },
+          { type: 'toggle', key: 'autoTracking', title: 'Automatic Video Tracking', detail: 'Add newly published videos to your Aggro timeline.' },
         ],
       },
       {
