@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';
 import { Icon, iconUrl } from '../../lib/icons';
 import { GameThumb } from '../../components/ui/GameCover';
@@ -71,9 +71,23 @@ export function GamesPage() {
           <span className="bell">
             <img src={iconUrl('topbar-notifications')} alt="" />
           </span>
-          <Link to="/settings" className="avatar" aria-label="Account settings">
-            {account.avatar ? <img className="avatar__img" src={account.avatar} alt="" /> : initials(account.username)}
-          </Link>
+          <Popover
+            menuClassName="menu menu--list avatar-menu"
+            trigger={({ open, toggle }) => (
+              <button type="button" className="avatar" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+                {account.avatar ? <img className="avatar__img" src={account.avatar} alt="" /> : initials(account.username)}
+              </button>
+            )}
+          >
+            {(close) => (
+              <button type="button" className="menu-option" role="menuitem" onClick={() => {
+                close();
+                navigate('/games');
+              }}>
+                <span className="t-btn">Logout</span>
+              </button>
+            )}
+          </Popover>
         </div>
       </header>
 
