@@ -320,13 +320,16 @@ function FormRow({ item, settings, set, showErrors }: { item: FormItem; settings
   if (item.type === 'picker') return <FieldBlock field={item.field} settings={settings} set={set} showErrors={showErrors} />;
   if (item.type === 'choice') {
     const selectedOnly = settings[item.key] !== false;
+    const videos = settings[item.field.key];
+    const selectionCount = Array.isArray(videos) ? videos.length : 0;
+    const selectedLabel = item.showSelectionCount && selectionCount > 0  ? `${item.selected} (${selectionCount})` : item.selected;
     return (
       <>
         <Subject title={item.all}>
           <Toggle on={!selectedOnly} label={item.all} onChange={(v) => set(item.key, !v)} />
         </Subject>
-        <Subject title={item.selected}>
-          <Toggle on={selectedOnly} label={item.selected} onChange={(v) => set(item.key, v)} />
+        <Subject title={selectedLabel}>
+          <Toggle on={selectedOnly} label={selectedLabel} onChange={(v) => set(item.key, v)} />
         </Subject>
         {selectedOnly && <FieldBlock field={{ ...item.field, label: '' }} settings={settings} set={set} showErrors={showErrors} />}
       </>

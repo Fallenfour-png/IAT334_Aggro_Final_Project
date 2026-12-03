@@ -37,7 +37,7 @@ export type FormItem =
   | { type: 'toggle'; key: string; title: string; detail: string; field?: PickerField }
   | { type: 'picker'; field: PickerField }
   /** Two toggles that exclude each other (YouTube / TikTok video selection). */
-  | { type: 'choice'; key: string; all: string; selected: string; field: PickerField };
+  | { type: 'choice'; key: string; all: string; selected: string; showSelectionCount?: boolean; field: PickerField };
 
 export interface FormSection {
   title: string;
@@ -222,9 +222,10 @@ export const APPS: AppDef[] = [
           {
             type: 'choice',
             key: 'selectedOnly',
-            all: 'All Channel Videos',
+            all: 'All Public Channel Videos',
             selected: 'Selected Videos Only',
-            field: { key: 'videos', label: 'Videos', placeholder: 'Video Title', options: VIDEOS_YT, multi: true, search: 'Search videos', heading: 'Channel Videos' },
+            showSelectionCount: true,
+            field: { key: 'videos', label: 'Videos', placeholder: 'Video Titles', options: VIDEOS_YT, multi: true, search: 'Search videos', heading: 'Channel Videos' },
           },
         ],
       },
