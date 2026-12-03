@@ -95,7 +95,7 @@ export function WelcomeSetup({ onAddGoal }: { onAddGoal: () => void }) {
       title: 'Connect Your Platform(s)',
       detail: 'Connect your platform to start tracking performance.',
       done: progress.connect,
-      action: progress.connect ? 'Add Another' : 'New Touchpoint',
+      action: progress.connect ? 'Add Another' : 'New Connections',
       onClick: () => navigate('/connect'),
     },
     {
