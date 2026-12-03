@@ -491,7 +491,7 @@ function SetupReturnCallout({ onClose }: { onClose: () => void }) {
       <CloseButton onClick={onClose} />
       <p id={titleId} className="t-h4 c-1">You're connected!</p>
       <p id={bodyId} className="t-body-2 c-2">Head back Home to finish setting up your dashboard.</p>
-      <button type="button" className="btn btn--primary t-btn" onClick={() => navigate('/')}>
+      <button type="button" className="btn btn--primary t-btn" onClick={() => navigate('/home')}>
         Back to Home
       </button>
     </div>
@@ -521,7 +521,7 @@ export function ConnectPage() {
   const edit = open?.kind === 'edit' ? appById(open.id) : undefined;
 
   return (
-    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Connect' }]}>
+    <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Connect' }]}>
       <main className="page">
         <h1 className="t-h2" style={{ color: '#000' }}>
           Connected Apps

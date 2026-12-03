@@ -703,7 +703,7 @@ export function SettingsPage() {
   const label = TABS.find((t) => t.id === tab)!.label;
 
   return (
-    <AppLayout crumbs={[{ label: 'Home', to: '/' }, { label: 'Settings', to: '/settings' }, { label }]}>
+    <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Settings', to: '/settings' }, { label }]}>
       <main className="page">
         <div className="st-header">
           <h1 className="t-h2" style={{ color: '#000' }}>

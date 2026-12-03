@@ -57,7 +57,7 @@ export function GamesPage() {
   const startNew = () => setParams({ new: '1' });
 
   const links = [
-    { label: 'Dashboard', to: '/' },
+    { label: 'Dashboard', to: '/home' },
     { label: 'Planner', to: '/plan' },
     { label: 'Analytics', to: '/analytics' },
     { label: 'Connections', to: '/connect' },
@@ -146,7 +146,7 @@ export function GamesPage() {
                     setContextMenu({ project, x: Math.max(8, Math.min(event.clientX, window.innerWidth - 196)), y: Math.max(8, Math.min(event.clientY, window.innerHeight - 76)) });
                   }}
                 >
-                  <button type="button" className="game-card__head" onClick={() => open(index, '/')}>
+                  <button type="button" className="game-card__head" onClick={() => open(index, '/home')}>
                     <GameThumb project={project} size={[91, 90]} />
                     <span className="game-card__title">
                       <span className="game-card__name">{project.name}</span>
@@ -222,7 +222,7 @@ export function GamesPage() {
       {adding && (
         <AddGameFlow
           onClose={() => setParams({})}
-          onOpen={() => navigate('/')}
+          onOpen={() => navigate('/home')}
         />
       )}
     </div>

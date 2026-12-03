@@ -3,7 +3,7 @@ import { iconUrl } from '../../lib/icons';
 import { useStore } from '../../state/store';
 
 const ITEMS = [
-  { to: '/', label: 'Home', icon: 'nav-home', end: true },
+  { to: '/home', label: 'Home', icon: 'nav-home', end: true },
   { to: '/analytics', label: 'Analytics', icon: 'nav-analytics' },
   { to: '/plan', label: 'Planner', icon: 'nav-plan' },
   { to: '/connect', label: 'Connect', icon: 'nav-connect' },
@@ -30,7 +30,7 @@ export function Sidebar() {
       </button>
       <nav className="sidebar-nav">
         {ITEMS.map((item) => (
-          <NavLink key={item.to} id={item.to === '/' ? 'sidebar-home' : undefined} to={item.to} end={item.end} className={({ isActive }) => `nav-item ${isActive ? 'is-selected' : ''}`}>
+          <NavLink key={item.to} id={item.to === '/home' ? 'sidebar-home' : undefined} to={item.to} end={item.end} className={({ isActive }) => `nav-item ${isActive ? 'is-selected' : ''}`}>
             <NavIcon icon={item.icon} />
             <span className="t-sub2">{item.label}</span>
           </NavLink>

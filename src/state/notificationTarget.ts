@@ -31,7 +31,7 @@ export function notificationTarget(state: AppState, n: Notification): NoticeTarg
       return /was created/.test(title) ? { path: '/games' } : { path: '/plan#events-funds' };
     case 'News':
       if (goal) return { open: { kind: 'goal', id: goal.id } };
-      return touchpoint ? { open: { kind: 'touchpoint', id: touchpoint.id } } : { path: '/' };
+      return touchpoint ? { open: { kind: 'touchpoint', id: touchpoint.id } } : { path: '/home' };
     case 'Storefront':
       return /connect/.test(title) ? { path: '/connect' } : { path: '/analytics' };
   }

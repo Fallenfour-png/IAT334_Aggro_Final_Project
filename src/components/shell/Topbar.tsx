@@ -94,7 +94,7 @@ export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
     markRead(n.id);
     close();
     const target = notificationTarget(state, n);
-    if ('open' in target) navigate('/', { state: { open: target.open }, preventScrollReset: true });
+    if ('open' in target) navigate('/home', { state: { open: target.open }, preventScrollReset: true });
     else navigate(target.path);
   };
 
