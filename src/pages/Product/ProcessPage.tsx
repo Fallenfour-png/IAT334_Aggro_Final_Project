@@ -13,6 +13,7 @@ const competitorThumb = shot('p-competitor-thumb');
 const earlyHome = shot('p-early-home');
 const earlyCalendar = shot('p-early-calendar');
 const homeDashboard = shot('home-dashboard');
+const liveAnalytics = shot('final-analytics');
 const tFunds = shot('t-funds');
 const plannerAdd = shot('planner-add');
 const featureFind = shot('feature-find');
@@ -639,19 +640,41 @@ export function ProcessPage() {
         </section>
 
         <section id="interactive-prototype" className="mk-section mk-stage mk-anchor">
-          <StageHeading
-            title="Narrowing the scope and building it for real."
-            intro="Aggro became one web dashboard for marketing activity, conversions and key dates, so developers can see what works as goals change."
-          >
-            <div className="mk-actions">
-              <button type="button" className="mk-btn mk-btn--primary" onClick={tryDemo}>
+          <div className="mk-proto">
+            <StageHeading
+              title="Narrowing the scope and building it for real."
+              intro="Aggro became one web dashboard for marketing activity, conversions and key dates, so developers can see what works as goals change."
+            >
+              <div className="mk-actions">
+                <button type="button" className="mk-btn mk-btn--primary" onClick={tryDemo}>
+                  Try live demo
+                </button>
+                <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="mk-btn mk-btn--outline">
+                  View the code on GitHub
+                </a>
+              </div>
+            </StageHeading>
+            <button type="button" className="mk-browser" onClick={tryDemo} aria-label="Try live demo">
+              <div className="mk-browser__bar" aria-hidden>
+                <span className="mk-browser__dots">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="mk-browser__url">fallenfour-png.github.io/IAT334_Aggro_Final_Project</span>
+              </div>
+              <img
+                src={liveAnalytics.src}
+                srcSet={liveAnalytics.srcSet}
+                sizes={sizes(667, 807)}
+                alt="The live Aggro web app on the Analytics page, with the Overview panel open"
+                className="mk-browser__shot"
+              />
+              <span className="mk-zoom__hint mk-caption" aria-hidden>
                 Try live demo
-              </button>
-              <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="mk-btn mk-btn--outline">
-                View the code on GitHub
-              </a>
-            </div>
-          </StageHeading>
+              </span>
+            </button>
+          </div>
           <div className="mk-grid-3">
             {CHANGES.map((c) => (
               <article key={c.n} className="mk-tile mk-change">
