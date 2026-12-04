@@ -1529,11 +1529,6 @@ body.mk-body {
   border-radius: 14px;
   box-shadow: var(--mk-shadow-step);
 }
-/* Figma draws this one with a plain border and no shadow */
-.mk-result__shot--flat {
-  border-color: #e2e5ea;
-  box-shadow: none;
-}
 
 /* ---------- Process: wireframes (Figma "Lofi work") ---------- */
 .mk-group--tight {

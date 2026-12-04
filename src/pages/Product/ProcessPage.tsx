@@ -15,10 +15,7 @@ const earlyCalendar = shot('p-early-calendar');
 const homeDashboard = shot('home-dashboard');
 const tFunds = shot('t-funds');
 const plannerAdd = shot('planner-add');
-const connectTiktok = shot('connect-tiktok');
 const featureFind = shot('feature-find');
-const resultErrors = shot('r-errors');
-const resultTerms = shot('r-terms');
 
 /** Figma image fills that are scaled/offset inside their frame (percent of the frame). */
 type Crop = { w?: string; h?: string; left?: string; top?: string };
@@ -229,13 +226,10 @@ const ISSUES: { issue: string; seen: string; severity: Severity; response: strin
   { issue: 'Duplicate “New game” button, no project image overlay', seen: '2 of 6', severity: 'Low', response: 'Extra button removed and image overlay added.' },
 ];
 
-const RESULTS: { title: string; body: string; img: Shot; alt: string; crop?: Crop; flat?: boolean }[] = [
-  { title: 'Click a day to add', body: 'The calendar now opens an add menu for goals, events and funds right on the selected day.', img: plannerAdd, alt: 'The Planner add menu on a selected day' },
-  { title: 'Clear content selection', body: 'Each connection explains which content Aggro tracks and counts in your reports.', img: connectTiktok, alt: 'TikTok connection settings' },
-  { title: 'A calmer Home', body: 'Home focuses on the campaign, key numbers, goals and upcoming events & funds.', img: homeDashboard, alt: 'The final Home page' },
+const RESULTS: { title: string; body: string; img: Shot; alt: string; crop?: Crop }[] = [
   { title: 'Events & funds replace milestones', body: 'Milestones felt like goals with an event or fund attached, so events and funds now have their own place.', img: featureFind, alt: 'Find Events & Funds', crop: { h: '110.62%', top: '-5.31%' } },
-  { title: 'Clear errors, more control', body: 'Forms for goals, events and funds now flag problems inline and let you edit, reschedule or remove entries.', img: resultErrors, alt: 'The Add Goal form with inline errors', crop: { w: '119.58%', h: '100.78%', left: '-11.32%', top: '-0.46%' }, flat: true },
-  { title: 'Clarified terminology', body: 'Terminology is now consistent across the site, with a legend for extra clarity.', img: resultTerms, alt: 'Analytics Insights with its legend', crop: { w: '146.52%', h: '143.03%', left: '-24.95%', top: '-6.63%' } },
+  { title: 'Click a day to add', body: 'The calendar now opens an add menu for goals, events and funds right on the selected day.', img: plannerAdd, alt: 'The Planner add menu on a selected day' },
+  { title: 'A calmer Home', body: 'Home focuses on the campaign, key numbers, goals and upcoming events & funds.', img: homeDashboard, alt: 'The final Home page' },
 ];
 
 /** Wraps a screenshot so a click opens it full size. */
@@ -727,11 +721,11 @@ export function ProcessPage() {
         </section>
 
         <section id="results" className="mk-section mk-stage mk-anchor">
-          <h2 className="mk-h2 mk-center">What testing changed.</h2>
+          <h2 className="mk-h2 mk-center">Key changes.</h2>
           <div className="mk-results">
             {RESULTS.map((r) => (
               <figure key={r.title} className="mk-result">
-                <ShotFrame img={r.img} slot={[384, 464]} alt={r.alt} crop={r.crop} className={`mk-result__shot${r.flat ? ' mk-result__shot--flat' : ''}`} />
+                <ShotFrame img={r.img} slot={[384, 464]} alt={r.alt} crop={r.crop} className="mk-result__shot" />
                 <figcaption>
                   <span className="mk-h4">{r.title}</span>
                   <span className="mk-body-2">{r.body}</span>
