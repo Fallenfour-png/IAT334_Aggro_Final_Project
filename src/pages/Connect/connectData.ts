@@ -76,8 +76,8 @@ export function getConnectedMeta(id: ConnectionId, fallback: string, settings?: 
 }
 
 export function getApps(projectName: string, connections: readonly Connection[]): AppDef[] {
-  const gameName = projectName;
-  const discordServer = `${gameName} Official (GL)`;
+  const upperCaseName = projectName.toUpperCase();
+  const discordServer = `${upperCaseName} Official (GL)`;
   const tiktokName = projectName.trim().toLowerCase().replace(/\s+/g, '.');
   const VIDEOS_YT = ['Devlog #13: building the corruption effect', `${projectName} — Announcement Trailer`, 'Devlog #12: the signal tower', 'Steam Next Fest demo walkthrough'];
 
@@ -155,7 +155,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
       group: 'recommended',
       description: 'Import wishlist additions, removals, and historical growth.',
       meta: 'Import Wishlist Analytics',
-      connectedMeta: getConnectedMeta('steam', gameName, connections.find((connection) => connection.id === 'steam')?.settings),
+      connectedMeta: getConnectedMeta('steam', upperCaseName, connections.find((connection) => connection.id === 'steam')?.settings),
       subtitle: 'Configure wishlist and traffic for your game.',
       ssoHost: 'partner.steamgames.com',
       ssoApp: 'Steamworks',
@@ -170,7 +170,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
                 key: 'game',
                 label: 'Select a game',
                 placeholder: 'Choose a Steam game',
-                options: [gameName, `${gameName} Demo`],
+                options: [upperCaseName, `${upperCaseName} Demo`],
                 tip: 'Only games you are authorized to access should appear.',
               },
             },
@@ -208,12 +208,12 @@ export function getApps(projectName: string, connections: readonly Connection[])
       group: 'recommended',
       description: 'Track video views, subscriber growth, watch time, and engagement.',
       meta: 'Import Channel Analytics',
-      connectedMeta: gameName,
+      connectedMeta: upperCaseName,
       subtitle: 'Choose how Aggro tracks your channel’s performance.',
       ssoHost: 'accounts.youtube.com',
       ssoApp: 'YouTube',
       sections: [
-        { title: 'Connected Channel', items: [{ type: 'info', title: gameName, detail: 'Read-only channel analytics', plain: true }] },
+        { title: 'Connected Channel', items: [{ type: 'info', title: upperCaseName, detail: 'Read-only channel analytics', plain: true }] },
         {
           title: 'Channel Insights',
           items: [
@@ -286,7 +286,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
       group: 'more',
       description: 'Track game-page visits, downloads, and available engagement statistics.',
       meta: 'Import Project Analytics',
-      connectedMeta: getConnectedMeta('itch', gameName, connections.find((connection) => connection.id === 'itch')?.settings),
+      connectedMeta: getConnectedMeta('itch', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
       subtitle: 'Manage how Aggro uses your itch.io connection.',
       ssoHost: 'itch.io',
       ssoApp: 'itch.io',
@@ -298,7 +298,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
             { type: 'toggle', key: 'listings', title: 'Game Listings', detail: 'Access the titles, cover images, and page links of games.' },
             {
               type: 'picker',
-              field: { key: 'game', label: 'Link a game to Aggro', placeholder: 'Game Project Name', options: [gameName, `${gameName} (Jam build)`] },
+              field: { key: 'game', label: 'Link a game to Aggro', placeholder: 'Game Project Name', options: [upperCaseName, `${upperCaseName} (Jam build)`] },
             },
             { type: 'toggle', key: 'keepUpdated', title: 'Keep Game Details Updated', detail: 'Periodically refresh basic game information.' },
           ],
