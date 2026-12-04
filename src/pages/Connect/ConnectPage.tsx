@@ -445,7 +445,7 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
 
         <div className="cx-actions">
           <div className="cx-save">
-            {saveDisabled && <p role="alert" className="t-body-2 c-negative">Please finished the required settings</p>}
+            {saveDisabled && <p role="alert" className="t-body-2 c-negative">Please finish the required settings</p>}
             <button type="button" className="btn btn--save t-btn" onClick={save} disabled={saveDisabled}>
               Save
               <Icon name={saveDisabled ? 'check-14-muted' : 'check-14-white'} size={14} />
