@@ -9,7 +9,7 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { useStore } from '../../state/store';
 import type { Connection, ConnectionId, ConnectionSettings } from '../../state/types';
-import { APP_TYPES, APPS, appById, defaultSettings, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
+import { APP_TYPES, defaultSettings, getApps, getConnectedMeta, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
 import '../Home/home.css';
 import './connect.css';
 import { SEP } from '../../lib/meta';
@@ -83,7 +83,7 @@ function AppCard({ app, conn, mode, onConnect, onEdit }: { app: AppDef; conn?: C
   return (
     <div className="app-card">
       <div className="app-card__top">
-        <img className="app-card__logo" src={app.logo} alt="" width={44} height={44} draggable={false} />
+        <img className={connected ? 'app-card__logo' : 'app-card__logo app-card__logo--disconnected'} src={app.logo} alt="" width={44} height={44} draggable={false} />
         <div className="app-card__id">
           <p className="app-card__name">{app.name}</p>
           <p className="app-card__meta">
@@ -281,11 +281,13 @@ function FieldBlock({ field, settings, set, showErrors }: { field: PickerField; 
   const value = settings[field.key] as string | string[];
   const missing = !!field.required && (Array.isArray(value) ? value.length === 0 : !value);
   const error = showErrors && missing;
+  const selectionCount = Array.isArray(value) ? value.length : 0;
+  const label = field.showSelectionCount && selectionCount > 0 ? `${field.label} (${selectionCount})` : field.label;
   return (
     <div className="cx-field">
       {field.label && (
         <p className="cx-label">
-          {field.label}
+          {label}
           {field.required && <span className="req"> *</span>}
         </p>
       )}
@@ -318,13 +320,16 @@ function FormRow({ item, settings, set, showErrors }: { item: FormItem; settings
   if (item.type === 'picker') return <FieldBlock field={item.field} settings={settings} set={set} showErrors={showErrors} />;
   if (item.type === 'choice') {
     const selectedOnly = settings[item.key] !== false;
+    const videos = settings[item.field.key];
+    const selectionCount = Array.isArray(videos) ? videos.length : 0;
+    const selectedLabel = item.showSelectionCount && selectionCount > 0  ? `${item.selected} (${selectionCount})` : item.selected;
     return (
       <>
         <Subject title={item.all}>
           <Toggle on={!selectedOnly} label={item.all} onChange={(v) => set(item.key, !v)} />
         </Subject>
-        <Subject title={item.selected}>
-          <Toggle on={selectedOnly} label={item.selected} onChange={(v) => set(item.key, v)} />
+        <Subject title={selectedLabel}>
+          <Toggle on={selectedOnly} label={selectedLabel} onChange={(v) => set(item.key, v)} />
         </Subject>
         {selectedOnly && <FieldBlock field={{ ...item.field, label: '' }} settings={settings} set={set} showErrors={showErrors} />}
       </>
@@ -391,19 +396,23 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
   const [confirm, setConfirm] = useState(false);
   const set = (k: string, v: ConnectionSettings[string]) => setSettings((s) => ({ ...s, [k]: v }));
 
+  const hasMissingRequired = missingRequired(app, settings);
+  const saveDisabled = showErrors && hasMissingRequired;
+
   const save = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (missingRequired(app, settings)) {
+    if (hasMissingRequired) {
       setShowErrors(true);
       focusFirstInvalid(event.currentTarget.closest('[role="dialog"]'));
       return;
     }
     if (connecting) {
       const another = !!conn?.connected;
+      const connectedMeta = getConnectedMeta(app.id, app.connectedMeta, settings);
       setConnection(
         app.id,
         { connected: true, failed: false, settings },
         another ? `${app.name} server connected` : `${app.name} connected`,
-        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection${SEP}${app.connectedMeta}${SEP}Just now` },
+        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection${SEP}${connectedMeta}${SEP}Just now` },
       );
     } else {
       setConnection(app.id, { settings }, `${app.name} settings saved`);
@@ -435,14 +444,17 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
         ))}
 
         <div className="cx-actions">
+          <div className="cx-save">
+            {saveDisabled && <p role="alert" className="t-body-2 c-negative">Please finished the required settings</p>}
+            <button type="button" className="btn btn--save t-btn" onClick={save} disabled={saveDisabled}>
+              Save
+              <Icon name={saveDisabled ? 'check-14-muted' : 'check-14-white'} size={14} />
+            </button>
+          </div>
           {conn?.connected && <button type="button" className="btn btn--remove t-btn cx-disconnect" onClick={() => setConfirm(true)}>
             <span className="minus-mark minus-mark--sm" />
             Disconnect
           </button>}
-          <button type="button" className="btn btn--save t-btn" onClick={save}>
-            Save
-            <Icon name="check-14-white" size={14} />
-          </button>
         </div>
 
         {confirm && (
@@ -500,6 +512,7 @@ function SetupReturnCallout({ onClose }: { onClose: () => void }) {
 
 export function ConnectPage() {
   const { state, setConnection } = useStore();
+  const apps = getApps(state.project?.name ?? 'Your game', state.connections);
   const [open, setOpen] = useState<Open>(null);
   const [returnDismissed, setReturnDismissed] = useState(false);
   const showReturn = state.project?.setupDone === false && state.connections.some((c) => c.connected) && !open && !returnDismissed;
@@ -517,8 +530,9 @@ export function ConnectPage() {
     close();
   };
 
-  const sso = open?.kind === 'sso' ? appById(open.id) : undefined;
-  const edit = open?.kind === 'edit' ? appById(open.id) : undefined;
+  const openApp = open && apps.find((app) => app.id === open.id);
+  const sso = open?.kind === 'sso' ? openApp : undefined;
+  const edit = open?.kind === 'edit' ? openApp : undefined;
 
   return (
     <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Connect' }]}>
@@ -529,21 +543,21 @@ export function ConnectPage() {
         <AppSection
           title="Connections"
           mode="connections"
-          apps={APPS.filter((a) => isConnected(a.id))}
+          apps={apps.filter((a) => isConnected(a.id))}
           onConnect={(id) => setOpen({ kind: 'sso', id })}
           onEdit={(id) => setOpen({ kind: 'edit', id })}
         />
         <AppSection
           title="Recommended Connections"
           mode="catalog"
-          apps={APPS.filter((a) => a.group === 'recommended')}
+          apps={apps.filter((a) => a.group === 'recommended')}
           onConnect={(id) => setOpen({ kind: 'sso', id })}
           onEdit={(id) => setOpen({ kind: 'edit', id })}
         />
         <AppSection
           title="More Connections"
           mode="catalog"
-          apps={APPS.filter((a) => a.group === 'more')}
+          apps={apps.filter((a) => a.group === 'more')}
           onConnect={(id) => setOpen({ kind: 'sso', id })}
           onEdit={(id) => setOpen({ kind: 'edit', id })}
         />

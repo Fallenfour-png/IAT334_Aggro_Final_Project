@@ -94,6 +94,10 @@
   flex-shrink: 0;
 }
 
+.app-card__logo--disconnected {
+  filter: brightness(75%);
+}
+
 .app-card__id {
   flex: 1 1 auto;
   min-width: 0;
@@ -207,12 +211,21 @@
 
 .picker-value {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cx-actions {
   display: flex;
   align-items: center;
+  flex-direction: row-reverse;
   justify-content: space-between;
+}
+
+.cx-save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cx-disconnect {
