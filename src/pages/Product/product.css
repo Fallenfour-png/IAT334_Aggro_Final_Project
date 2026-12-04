@@ -685,14 +685,59 @@ body.mk-body {
   width: 48px;
   height: 48px;
   border-radius: 999px;
-  background: var(--accent);
+  background: #fff;
+  border: 1.5px solid var(--mk-border-strong);
   font: 500 20px/1.4 var(--font-head);
+  color: var(--mk-text-2);
+  transition: background-color 300ms ease, border-color 300ms ease, color 300ms ease, box-shadow 300ms ease;
+}
+/* Scroll progress: a step turns blue once it passes the trigger line, and the current one gets a halo */
+.mk-tl-step.is-reached .mk-tl-step__num {
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
+.mk-tl-step.is-current .mk-tl-step__num {
+  box-shadow: 0 0 0 6px var(--accent-tint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-tl-step.is-current .mk-tl-step__num {
+    animation: mk-tl-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes mk-tl-pop {
+  40% { transform: scale(1.08); }
+}
 .mk-tl-step__line {
+  position: relative;
   flex: 1;
   width: 2px;
+  overflow: hidden;
   background: var(--mk-border-strong);
+}
+/* Fills toward the next step as you scroll (--fill 0–1 is set from the page's scroll position) */
+.mk-tl-step__line::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleY(var(--fill, 0));
+  transform-origin: top;
+}
+/* Copy, then the screenshot, fade up the first time a step scrolls in (only armed with JS and motion allowed) */
+.mk-timeline__list.is-armed .mk-tl-step__copy,
+.mk-timeline__list.is-armed .mk-tl-step__shot {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease, transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mk-timeline__list.is-armed .mk-tl-step__shot {
+  transition-delay: 120ms;
+}
+.mk-timeline__list.is-armed .mk-tl-step.is-revealed .mk-tl-step__copy,
+.mk-timeline__list.is-armed .mk-tl-step.is-revealed .mk-tl-step__shot {
+  opacity: 1;
+  transform: none;
 }
 .mk-tl-step:last-child .mk-tl-step__line {
   visibility: hidden;
@@ -723,6 +768,43 @@ body.mk-body {
   aspect-ratio: 668 / 377;
   border-radius: 14px;
   box-shadow: var(--mk-shadow-step);
+}
+/* Screen recording over the screenshot (recorded in the same crop), faded in once it plays */
+.mk-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.mk-clip.is-shown {
+  opacity: 1;
+}
+.mk-clip__toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(23, 21, 46, 0.72);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 160ms ease, background-color 160ms ease;
+}
+/* Shown while paused (so it can be resumed) and on hover or keyboard focus */
+.mk-clip__toggle.is-paused,
+.mk-tl-step__shot:hover .mk-clip__toggle,
+.mk-clip__toggle:focus-visible {
+  opacity: 1;
+}
+.mk-clip__toggle:hover {
+  background: var(--accent);
 }
 
 .mk-week {
