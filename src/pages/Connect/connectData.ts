@@ -251,7 +251,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
       meta: 'Import Video Performance',
       connectedMeta: tiktokName,
       subtitle: 'Choose how Aggro tracks your short-form content.',
-      ssoHost: 'www.tiktok.com',
+      ssoHost: 'tiktok.com',
       ssoApp: 'TikTok',
       sections: [
         { title: 'Connected Channel', items: [{ type: 'info', title: tiktokName, detail: 'Public video access authorized' }] },
@@ -317,8 +317,8 @@ export function getApps(projectName: string, connections: readonly Connection[])
       meta: 'Connect Professional Account',
       connectedMeta: getConnectedMeta('instagram', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
       subtitle: 'Manage how Aggro uses your itch.io connection.',
-      ssoHost: 'meta.com',
-      ssoApp: 'meta.com',
+      ssoHost: 'instagram.com',
+      ssoApp: 'Instagram',
       sections: [
         { title: 'Connected Account', items: [{ type: 'info', title: upperCaseName, detail: 'Account successfully linked' }] },
       ],
@@ -334,7 +334,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
       connectedMeta: getConnectedMeta('patreon', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
       subtitle: 'Manage how Aggro uses your itch.io connection.',
       ssoHost: 'patreon.com',
-      ssoApp: 'patreon.com',
+      ssoApp: 'Patreon',
       sections: [
         { title: 'Connected Account', items: [{ type: 'info', title: upperCaseName, detail: 'Account successfully linked' }] },
       ],
