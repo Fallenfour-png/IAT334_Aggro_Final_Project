@@ -8,6 +8,7 @@ import { HowItWorksPage } from './pages/Product/HowItWorksPage';
 import { LandingPage } from './pages/Product/LandingPage';
 import { ProcessPage } from './pages/Product/ProcessPage';
 import { ProductLayout } from './pages/Product/ProductLayout';
+import { TeamPage } from './pages/Product/TeamPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 
 /** The marketing site used to live under /product; old links keep working (hash included). */
@@ -27,6 +28,7 @@ export default function App() {
         <Route index element={<LandingPage />} />
         <Route path="how-it-works" element={<HowItWorksPage />} />
         <Route path="process" element={<ProcessPage />} />
+        <Route path="team" element={<TeamPage />} />
       </Route>
       <Route path="/product/*" element={<FromProduct />} />
       <Route path="/home" element={<HomePage />} />
