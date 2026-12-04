@@ -7,7 +7,8 @@ export const PROCESS_SECTIONS = [
   { id: 'prototyping', label: 'Structure & style' },
   { id: 'interactive-prototype', label: 'Interactive prototype' },
   { id: 'testing', label: 'Testing' },
-  { id: 'results', label: 'Results' },
+  { id: 'results', label: 'Key changes' },
+  { id: 'limitations', label: 'Limitations' },
 ] as const;
 
 /** Nav (79) + sub nav (61): a section counts as current once its top passes under both bars. */

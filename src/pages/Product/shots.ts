@@ -32,6 +32,16 @@ const ASPECT: Record<string, number> = {
   // From Figma
   'connect-overview': 2000 / 1130,
   'analytics-insights': 2000 / 1130,
+  // Lo-fi work from Figma ("Lofi work" canvas)
+  'lofi-home': 2880 / 3108,
+  'lofi-planner': 2880 / 2048,
+  'lofi-analytics': 2880 / 2048,
+  'lofi-connect': 2880 / 2048,
+  // Live captures for the wireframe comparison (1440 x 1000 at 2x)
+  'final-home': 2880 / 2000,
+  'final-planner': 2880 / 2000,
+  'final-analytics': 2880 / 2000,
+  'final-connect': 2880 / 2000,
 };
 
 export interface Zoom {

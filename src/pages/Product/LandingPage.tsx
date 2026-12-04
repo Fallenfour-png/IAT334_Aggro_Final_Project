@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { CtaBand } from './CtaBand';
 import { StepsTabs } from './StepsTabs';
 import { useTryDemo } from './useTryDemo';
 import iconTrend from '../../assets/marketing/icon-trend.svg';
@@ -253,8 +252,6 @@ export function LandingPage() {
       </section>
 
       <StepsTabs />
-
-      <CtaBand title="See Aggro in action." sub="Explore the Hollow Signal demo game, or read how we designed it." />
     </>
   );
 }

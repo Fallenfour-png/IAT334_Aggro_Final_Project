@@ -22,7 +22,6 @@ body.mk-body {
   --mk-tint: #eeecfd;
   --mk-indigo: #1f1a4f;
   --mk-accent-200: #cfcaf8;
-  --mk-cta: #4a3fc8;
   --mk-shadow-float: 0 1px 3px rgba(20, 23, 51, 0.05), 0 16px 40px -8px rgba(20, 23, 51, 0.1);
   --mk-shadow-shot: 0 2px 6px rgba(20, 23, 51, 0.06), 0 24px 64px -8px rgba(20, 23, 51, 0.14);
   --mk-shadow-step: 0 1px 3px rgba(20, 23, 51, 0.05), 0 20px 56px -8px rgba(20, 23, 51, 0.12);
@@ -203,25 +202,6 @@ body.mk-body {
   background: var(--accent-tint);
   border-color: var(--accent);
 }
-/* On the purple band */
-.mk-btn--white {
-  background: #fff;
-  color: var(--accent);
-}
-.mk-btn--white:hover {
-  background: var(--accent-tint);
-  color: var(--mk-ink);
-}
-.mk-btn--dark {
-  background: var(--mk-indigo);
-  border: 1.5px solid #fff;
-  padding: 12.5px 22.5px;
-  color: #fff;
-}
-.mk-btn--dark:hover {
-  background: var(--accent);
-}
-
 /* ---------- Nav ---------- */
 .mk-nav {
   position: sticky;
@@ -328,34 +308,6 @@ body.mk-body {
   color: var(--mk-accent-200);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-/* ---------- Purple CTA band ---------- */
-.mk-cta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  min-height: 478px;
-  padding: 48px var(--mk-gutter);
-  color: #fff;
-  text-align: center;
-  /* a denser purple pool behind the text keeps the controller lines from crossing the headline */
-  background:
-    radial-gradient(ellipse 46% 52% at 50% 50%, rgba(74, 63, 200, 0.92), rgba(74, 63, 200, 0.55) 70%, rgba(74, 63, 200, 0) 100%),
-    linear-gradient(rgba(74, 63, 196, 0.78), rgba(74, 63, 196, 0.78)),
-    url('../../assets/marketing/cta-pattern.webp') center / cover,
-    var(--mk-cta);
-}
-.mk-cta--large {
-  gap: 32px;
-}
-.mk-cta .mk-h2 {
-  color: #fff;
-}
-.mk-cta .mk-actions {
-  justify-content: center;
 }
 
 /* ================================================================
@@ -999,38 +951,10 @@ body.mk-body {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  width: 520px;
-  flex-shrink: 0;
+  max-width: 760px;
 }
 .mk-direction__left .mk-h2,
 .mk-direction__left .mk-h4 {
-  color: var(--mk-text);
-}
-.mk-path {
-  flex: 1;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-  padding: 8px 0 0;
-}
-.mk-path li {
-  display: flex;
-  align-items: flex-start;
-  gap: 24px;
-}
-.mk-path__n {
-  width: 32px;
-  flex-shrink: 0;
-  color: var(--accent);
-}
-.mk-path__text {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: var(--mk-ink);
-}
-.mk-path__text .mk-h4 {
   color: var(--mk-text);
 }
 
@@ -1511,73 +1435,70 @@ body.mk-body {
   font: 600 14px/1.4 var(--font-body);
   color: var(--mk-ink);
 }
-.mk-kc {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+
+/* Interactive prototype: heading beside the live site in a browser frame */
+.mk-proto {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+  align-items: center;
 }
-.mk-kc__row1,
-.mk-kc__rowA,
-.mk-kc__rowB,
-.mk-kc__row2 {
-  display: flex;
-  gap: 16px;
-}
-.mk-kc__right {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.mk-kc__rowB {
-  flex: 1;
-}
-.mk-kc__tile {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px 24px;
+.mk-browser {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  border: 1px solid var(--mk-border);
   border-radius: 16px;
-  background: #f6f7f9;
+  background: #fff;
+  box-shadow: var(--mk-shadow-shot);
 }
-.mk-kc__tile--nav {
-  flex: 0 0 160px;
-}
-.mk-kc__tile--badges {
-  flex: 0 0 240px;
-}
-.mk-kc__body {
+.mk-browser__bar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 16px;
+  height: 36px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--mk-border);
+  background: var(--mk-surface);
 }
-.mk-kc__body--wrap {
-  flex-wrap: wrap;
-  gap: 12px;
+.mk-browser:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-.mk-kc__body--grow {
+.mk-browser__dots {
+  display: flex;
+  gap: 6px;
+}
+.mk-browser__dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mk-accent-200);
+}
+.mk-browser__url {
   flex: 1;
-  gap: 12px;
+  min-width: 0;
+  max-width: 380px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #fff;
+  font: 400 12px/1.4 var(--font-body);
+  color: var(--mk-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.mk-kc__img {
-  flex-shrink: 0;
-  max-width: 100%;
+.mk-browser__shot {
+  display: block;
+  width: 100%;
   height: auto;
-  border-radius: 12px;
-}
-.mk-kc__img--8 { border-radius: 8px; }
-.mk-kc__img--10 { border-radius: 10px; }
-.mk-kc__img--raised {
-  border: 1px solid var(--mk-border);
-  border-radius: 14px;
-  box-shadow: var(--mk-shadow-step);
-}
-.mk-kc__img--card {
-  border: 1px solid var(--mk-border);
-  box-shadow: var(--mk-shadow-step);
+  aspect-ratio: 1440 / 1000;
 }
 
 .mk-change .mk-h3 {
@@ -1647,14 +1568,6 @@ body.mk-body {
   border-top: 0;
   background: #f6f7f9;
 }
-.mk-limits {
-  gap: 16px;
-}
-.mk-limits__cols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 64px;
-}
 
 .mk-results {
   display: grid;
@@ -1681,10 +1594,167 @@ body.mk-body {
   border-radius: 14px;
   box-shadow: var(--mk-shadow-step);
 }
-/* Figma draws this one with a plain border and no shadow */
-.mk-result__shot--flat {
-  border-color: #e2e5ea;
-  box-shadow: none;
+
+/* ---------- Process: wireframes (Figma "Lofi work") ---------- */
+.mk-group--tight {
+  gap: 8px;
+}
+.mk-wf,
+.mk-wf__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.mk-wf__panel > .mk-body {
+  max-width: 760px;
+  color: var(--mk-text);
+}
+/* Segmented switch, like the app's Settings tabs: lavender track, purple active */
+.mk-wf__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--mk-tint);
+}
+.mk-wf__tabs button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: 600 16px/1.4 var(--font-body);
+  color: var(--mk-text-2);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.mk-wf__tabs button:hover {
+  color: var(--mk-ink);
+}
+.mk-wf__tabs button.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+.mk-wf__tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mk-wf__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.mk-wf__fig {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.mk-wf__fig figcaption {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mk-wf__shot {
+  aspect-ratio: 1440 / 1000;
+  border-radius: 14px;
+  box-shadow: var(--mk-shadow-step);
+}
+.mk-wf__shot > img {
+  object-position: top left;
+}
+
+.mk-limit .mk-h4 {
+  color: var(--mk-ink);
+}
+
+/* A screenshot that opens full size */
+.mk-zoom {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: zoom-in;
+  text-align: left;
+}
+.mk-zoom:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mk-zoom__hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 3px rgba(20, 23, 51, 0.12);
+  color: var(--mk-ink);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.mk-zoom:hover .mk-zoom__hint,
+.mk-zoom:focus-visible .mk-zoom__hint,
+.mk-browser:hover .mk-zoom__hint,
+.mk-browser:focus-visible .mk-zoom__hint {
+  background: var(--accent);
+  color: #fff;
+}
+
+.mk-lightbox {
+  position: fixed;
+  inset: 24px;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--mk-shadow-shot);
+  color: var(--mk-text);
+  overflow: hidden;
+}
+.mk-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+.mk-lightbox::backdrop {
+  background: rgba(20, 23, 51, 0.6);
+}
+.mk-lightbox__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--mk-border);
+}
+.mk-lightbox__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.mk-lightbox__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  background: var(--mk-surface);
+}
+.mk-lightbox__body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 8px;
+  box-shadow: var(--mk-shadow-step);
+}
+.mk-lightbox__body--actual img {
+  max-width: none;
 }
 
 /* ================================================================
@@ -1692,8 +1762,6 @@ body.mk-body {
  * ================================================================ */
 @media (max-width: 1100px) {
   .mk-features .mk-h2,
-  .mk-cta .mk-h1,
-  .mk-cta .mk-h2,
   .mk-footer {
     white-space: normal;
   }
@@ -1749,15 +1817,6 @@ body.mk-body {
   .mk-issues__row {
     min-width: 860px;
   }
-  .mk-kc__row1,
-  .mk-kc__rowA,
-  .mk-kc__rowB,
-  .mk-kc__row2 {
-    flex-wrap: wrap;
-  }
-  .mk-kc__tile {
-    flex-basis: 240px;
-  }
 }
 
 @media (max-width: 960px) {
@@ -1806,16 +1865,14 @@ body.mk-body {
   .mk-grid-3,
   .mk-personas,
   .mk-competitive,
+  .mk-wf__pair,
+  .mk-proto,
   .mk-saw,
-  .mk-type,
-  .mk-limits__cols {
+  .mk-type {
     grid-template-columns: minmax(0, 1fr);
   }
   .mk-results {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mk-limits__cols {
-    gap: 16px;
   }
 }
 
@@ -1866,6 +1923,19 @@ body.mk-body {
   }
   .mk-colours__swatches {
     flex-wrap: wrap;
+  }
+  .mk-lightbox {
+    inset: 8px;
+  }
+  .mk-lightbox__bar {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .mk-lightbox__title {
+    flex-basis: 100%;
+  }
+  .mk-lightbox__body {
+    padding: 12px;
   }
 }
 

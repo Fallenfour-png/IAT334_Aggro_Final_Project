@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { CtaBand } from './CtaBand';
 import { shot, sizes, zoom } from './shots';
 import { APP_TITLE } from './ProductLayout';
 
@@ -128,7 +127,6 @@ export function HowItWorksPage() {
         </div>
       </section>
 
-      <CtaBand title="Plan the launch. Grow the audience." large />
     </>
   );
 }
