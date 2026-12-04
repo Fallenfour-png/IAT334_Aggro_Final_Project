@@ -316,7 +316,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
       description: 'Import account insights, follower growth, and Reels engagement.',
       meta: 'Connect Professional Account',
       connectedMeta: getConnectedMeta('instagram', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
-      subtitle: 'Manage how Aggro uses your itch.io connection.',
+      subtitle: 'Manage how Aggro uses your Instagram connection.',
       ssoHost: 'instagram.com',
       ssoApp: 'Instagram',
       sections: [
@@ -332,7 +332,7 @@ export function getApps(projectName: string, connections: readonly Connection[])
       description: 'Track membership growth.',
       meta: 'Connect Creator Analytics',
       connectedMeta: getConnectedMeta('patreon', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
-      subtitle: 'Manage how Aggro uses your itch.io connection.',
+      subtitle: 'Manage how Aggro uses your Patreon connection.',
       ssoHost: 'patreon.com',
       ssoApp: 'Patreon',
       sections: [
