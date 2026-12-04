@@ -9,7 +9,7 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { useStore } from '../../state/store';
 import type { Connection, ConnectionId, ConnectionSettings } from '../../state/types';
-import { APP_TYPES, APPS, appById, defaultSettings, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
+import { APP_TYPES, defaultSettings, getApps, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
 import '../Home/home.css';
 import './connect.css';
 import { SEP } from '../../lib/meta';
@@ -511,6 +511,7 @@ function SetupReturnCallout({ onClose }: { onClose: () => void }) {
 
 export function ConnectPage() {
   const { state, setConnection } = useStore();
+  const apps = getApps(state.project?.name ?? 'Your game');
   const [open, setOpen] = useState<Open>(null);
   const [returnDismissed, setReturnDismissed] = useState(false);
   const showReturn = state.project?.setupDone === false && state.connections.some((c) => c.connected) && !open && !returnDismissed;
@@ -528,8 +529,9 @@ export function ConnectPage() {
     close();
   };
 
-  const sso = open?.kind === 'sso' ? appById(open.id) : undefined;
-  const edit = open?.kind === 'edit' ? appById(open.id) : undefined;
+  const openApp = open && apps.find((app) => app.id === open.id);
+  const sso = open?.kind === 'sso' ? openApp : undefined;
+  const edit = open?.kind === 'edit' ? openApp : undefined;
 
   return (
     <AppLayout crumbs={[{ label: 'Home', to: '/home' }, { label: 'Connect' }]}>
@@ -540,21 +542,21 @@ export function ConnectPage() {
         <AppSection
           title="Connections"
           mode="connections"
-          apps={APPS.filter((a) => isConnected(a.id))}
+          apps={apps.filter((a) => isConnected(a.id))}
           onConnect={(id) => setOpen({ kind: 'sso', id })}
           onEdit={(id) => setOpen({ kind: 'edit', id })}
         />
         <AppSection
           title="Recommended Connections"
           mode="catalog"
-          apps={APPS.filter((a) => a.group === 'recommended')}
+          apps={apps.filter((a) => a.group === 'recommended')}
           onConnect={(id) => setOpen({ kind: 'sso', id })}
           onEdit={(id) => setOpen({ kind: 'edit', id })}
         />
         <AppSection
           title="More Connections"
           mode="catalog"
-          apps={APPS.filter((a) => a.group === 'more')}
+          apps={apps.filter((a) => a.group === 'more')}
           onConnect={(id) => setOpen({ kind: 'sso', id })}
           onEdit={(id) => setOpen({ kind: 'edit', id })}
         />
