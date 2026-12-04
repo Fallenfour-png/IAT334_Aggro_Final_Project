@@ -35,6 +35,7 @@ export function ProductLayout() {
           </NavLink>
           <NavLink to="/how-it-works">How it works</NavLink>
           <NavLink to="/process">Our process</NavLink>
+          <NavLink to="/team">Our team</NavLink>
         </nav>
         <div className="mk-nav__actions">
           <button type="button" className="mk-btn mk-btn--primary" onClick={tryDemo}>
@@ -76,6 +77,7 @@ export function ProductLayout() {
           <div className="mk-footer__col">
             <p className="mk-footer__title">Project</p>
             <Link to="/process">Our process</Link>
+            <Link to="/team">Our team</Link>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer">
               GitHub
             </a>
