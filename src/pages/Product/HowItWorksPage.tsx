@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
+import addGameVideo from '../../assets/marketing/videos/add-game.mp4?url';
+import connectDiscordVideo from '../../assets/marketing/videos/connect-discord.mp4?url';
+import setFirstGoalVideo from '../../assets/marketing/videos/set-first-goal.mp4?url';
+import planCampaignVideo from '../../assets/marketing/videos/plan-your-campaign.mp4?url';
+import analyticsInsightsVideo from '../../assets/marketing/videos/review-analytics-insights.mp4?url';
 import { shot, sizes, zoom } from './shots';
 import { APP_TITLE } from './ProductLayout';
+import { StepVideo } from './StepVideo';
 
 /** Timeline frames are 668×377: dialogs show whole (the TikTok dialog and the calendar fill the shot, so no zoom). */
 const FRAME = 668 / 377;
@@ -18,6 +24,7 @@ const STEPS = [
     body: 'Create a space for each game you are marketing. Add the title and cover, invite your team, and set your launch date.',
     points: ['Upload cover art', 'Invite teammates', 'Set your launch date'],
     img: addGame,
+    video: addGameVideo,
     crop: zoom('add-game', FRAME, 0.11, 0.11, 0.78),
     alt: 'The Add a game dialog on the Games screen',
   },
@@ -26,6 +33,7 @@ const STEPS = [
     body: 'Link Steam, Discord, YouTube, TikTok, Instagram, Patreon and itch.io once, then choose what Aggro tracks on each platform.',
     points: ['Choose what to track per platform', 'Pick what counts in your reports', 'Disconnect anytime'],
     img: connectTiktok,
+    video: connectDiscordVideo,
     crop: zoom('connect-tiktok', FRAME, 0, 0, 1),
     alt: 'The TikTok connection settings on Connected Apps',
   },
@@ -34,6 +42,7 @@ const STEPS = [
     body: 'Pick a target like 25,000 wishlists by launch. Progress updates on its own from your connected data.',
     points: ['Choose a type and target', 'Add due date', 'On track and Behind labels'],
     img: addGoal,
+    video: setFirstGoalVideo,
     crop: zoom('add-goal', FRAME, 0.156, 0.157, 0.69),
     alt: 'The Add Goal dialog on the Home page',
   },
@@ -42,6 +51,7 @@ const STEPS = [
     body: 'Put posts, showcases and fund deadlines on one calendar. Add events straight from Events & Funds.',
     points: ['Month view with a year picker', 'Countdown to what is next', 'Schedule from any event'],
     img: plannerAdd,
+    video: planCampaignVideo,
     crop: zoom('planner-add', FRAME, 0, 0, 1),
     alt: 'The Planner calendar with the add menu open on a day',
   },
@@ -50,6 +60,7 @@ const STEPS = [
     body: 'Analytics lines up every post and event against your wishlist curve, so you know what to do more of.',
     points: ['Wishlist trend with markers', 'Compare time ranges', 'Filter by platform or activity'],
     img: analyticsInsights,
+    video: analyticsInsightsVideo,
     crop: zoom('analytics-insights', FRAME, 80 / 1440, 0, 1 - 80 / 1440),
     alt: 'The Analytics Insights chart and Key Metrics',
   },
@@ -108,6 +119,7 @@ export function HowItWorksPage() {
                     className="mk-shot__crop"
                     style={{ width: s.crop.w, height: s.crop.h, left: s.crop.left, top: s.crop.top }}
                   />
+                  <StepVideo src={s.video} />
                 </div>
               </div>
             </li>

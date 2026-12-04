@@ -87,6 +87,20 @@ body.mk-body {
   inset: auto;
   max-width: none;
 }
+.mk-shot__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #808080;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+.mk-shot__video.is-playing {
+  opacity: 1;
+}
 /* Screenshots cut off by the section edge: no bottom border, square bottom corners */
 .mk-shot--top {
   border-bottom: 0;
