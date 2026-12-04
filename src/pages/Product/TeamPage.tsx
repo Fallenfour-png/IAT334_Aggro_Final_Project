@@ -24,6 +24,7 @@ const MEMBERS: Member[] = [
     name: 'Timothy Zhang',
     role: 'Role',
     bio: 'One or two lines about what Timothy worked on in Aggro.',
+    linkedin: 'https://www.linkedin.com/in/timothy-z-65a479230/',
   },
   {
     name: 'Ben Nichiporik',
