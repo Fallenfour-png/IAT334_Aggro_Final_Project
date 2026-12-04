@@ -1,6 +1,8 @@
 import type { Connection, ConnectionId, ConnectionSettings } from '../../state/types';
 import discordLogo from '../../assets/logos/discord.png';
 import itchLogo from '../../assets/logos/itch.png';
+import instagramLogo from '../../assets/logos/instagram.png';
+import patreonLogo from '../../assets/logos/patreon.png';
 import steamLogo from '../../assets/logos/steam.png';
 import tiktokLogo from '../../assets/logos/tiktok.png';
 import youtubeLogo from '../../assets/logos/youtube.png';
@@ -303,6 +305,38 @@ export function getApps(projectName: string, connections: readonly Connection[])
             { type: 'toggle', key: 'keepUpdated', title: 'Keep Game Details Updated', detail: 'Periodically refresh basic game information.' },
           ],
         },
+      ],
+    },
+    {
+      id: 'instagram',
+      name: 'Instagram',
+      logo: instagramLogo,
+      type: 'Content',
+      group: 'more',
+      description: 'Import account insights, follower growth, and Reels engagement.',
+      meta: 'Connect Professional Account',
+      connectedMeta: getConnectedMeta('instagram', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
+      subtitle: 'Manage how Aggro uses your itch.io connection.',
+      ssoHost: 'meta.com',
+      ssoApp: 'meta.com',
+      sections: [
+        { title: 'Connected Account', items: [{ type: 'info', title: upperCaseName, detail: 'Account successfully linked' }] },
+      ],
+    },
+    {
+      id: 'patreon',
+      name: 'Patreon',
+      logo: patreonLogo,
+      type: 'Content',
+      group: 'more',
+      description: 'Track membership growth.',
+      meta: 'Connect Creator Analytics',
+      connectedMeta: getConnectedMeta('patreon', upperCaseName, connections.find((connection) => connection.id === 'itch')?.settings),
+      subtitle: 'Manage how Aggro uses your itch.io connection.',
+      ssoHost: 'patreon.com',
+      ssoApp: 'patreon.com',
+      sections: [
+        { title: 'Connected Account', items: [{ type: 'info', title: upperCaseName, detail: 'Account successfully linked' }] },
       ],
     },
   ];
