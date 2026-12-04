@@ -843,17 +843,18 @@ export function sections(state: AppState, days: number, p: Presence = presence(s
       ],
     };
   };
+  // Each traffic section sits above the conversion point it feeds (traffic → wishlists / members).
   return [
     ...(p.wishlists
       ? [
-          mk('sw', 'Steam Wishlists', SERIES.wishlists, 'wishlists', ['Total Wishlists', t.wlTotal], ['New Wishlists', t.wl], 'Avg. Wishlists/day', 'Wishlist'),
           mk('st', 'Steam Traffic', TRAFFIC_SWATCH, 'traffic', ['Total Traffic', t.impressions], ['New Traffic → Steam', t.clicks], 'Avg. Traffic/day', 'Steam'),
+          mk('sw', 'Steam Wishlists', SERIES.wishlists, 'wishlists', ['Total Wishlists', t.wlTotal], ['New Wishlists', t.wl], 'Avg. Wishlists/day', 'Wishlist'),
         ]
       : []),
     ...(p.members
       ? [
-          mk('dm', 'Discord Members', SERIES.members, 'members', ['Total Discord Members', t.dmTotal], ['New Discord Members', t.dm], 'Avg. Members/day', 'Member'),
           mk('dt', 'Discord Traffic', TRAFFIC_SWATCH, 'traffic', ['Total Traffic', t.impressions], ['New Traffic → Discord', Math.round(t.clicks * DISCORD_TRAFFIC_SHARE)], 'Avg. Traffic/day', 'Discord'),
+          mk('dm', 'Discord Members', SERIES.members, 'members', ['Total Discord Members', t.dmTotal], ['New Discord Members', t.dm], 'Avg. Members/day', 'Member'),
         ]
       : []),
   ];

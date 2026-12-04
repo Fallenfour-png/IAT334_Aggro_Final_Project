@@ -89,7 +89,12 @@
 .ov-scroll {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  /* Goals, Events & Funds and Activity Feed scroll together when they don't fit the panel's height. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--border);
@@ -851,4 +856,27 @@
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--u));
+}
+
+/* ---------- Smaller / OS-scaled screens (e.g. 1920px wide at 125% Windows scaling = 1536px) ----------
+ * Boxes scale with --u but text sizes don't, so on narrow windows the text outgrew its boxes.
+ * Text-holding boxes now stop shrinking below what their text needs, and metric-card text shrinks
+ * a little (never below 12px). On a 2560px window these all resolve to the original sizes. */
+.analytics .an-main {
+  flex-basis: max(calc(1200 * var(--u)), 1040px);
+}
+.analytics .ov-slot,
+.analytics .ov {
+  width: max(calc(350 * var(--u)), 300px);
+}
+.analytics .ov-date,
+.analytics .ov-icon {
+  width: max(calc(44 * var(--u)), 40px);
+  height: max(calc(44 * var(--u)), 40px);
+}
+.analytics .m-card .kpi-card__number {
+  font-size: clamp(20px, calc(24 * var(--u)), 24px);
+}
+.analytics .m-card .t-body-2 {
+  font-size: clamp(12px, calc(16 * var(--u)), 14px);
 }
