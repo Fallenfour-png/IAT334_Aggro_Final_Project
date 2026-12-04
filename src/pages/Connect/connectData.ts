@@ -1,4 +1,4 @@
-import type { ConnectionId, ConnectionSettings } from '../../state/types';
+import type { Connection, ConnectionId, ConnectionSettings } from '../../state/types';
 import discordLogo from '../../assets/logos/discord.png';
 import itchLogo from '../../assets/logos/itch.png';
 import steamLogo from '../../assets/logos/steam.png';
@@ -70,7 +70,12 @@ export interface AppDef {
 const DISCORD_CHANNELS = ['#general', '#marketing-updates', '#announcements', '#playtest-feedback', '#devlog'];
 const VIDEOS_TT = ['“When your save file corrupts”', 'POV: the signal finds you', '3am playtest moments', 'Boss reveal in 15 seconds'];
 
-export function getApps(projectName: string): AppDef[] {
+export function getConnectedMeta(id: ConnectionId, fallback: string, settings?: ConnectionSettings): string {
+  const game = settings?.game;
+  return (id === 'steam' || id === 'itch') && typeof game === 'string' && game.trim() ? game : fallback;
+}
+
+export function getApps(projectName: string, connections: readonly Connection[]): AppDef[] {
   const gameName = projectName;
   const discordServer = `${gameName} Official (GL)`;
   const tiktokName = projectName.trim().toLowerCase().replace(/\s+/g, '.');
@@ -150,7 +155,7 @@ export function getApps(projectName: string): AppDef[] {
       group: 'recommended',
       description: 'Import wishlist additions, removals, and historical growth.',
       meta: 'Import Wishlist Analytics',
-      connectedMeta: gameName,
+      connectedMeta: getConnectedMeta('steam', gameName, connections.find((connection) => connection.id === 'steam')?.settings),
       subtitle: 'Configure wishlist and traffic for your game.',
       ssoHost: 'partner.steamgames.com',
       ssoApp: 'Steamworks',
@@ -281,7 +286,7 @@ export function getApps(projectName: string): AppDef[] {
       group: 'more',
       description: 'Track game-page visits, downloads, and available engagement statistics.',
       meta: 'Import Project Analytics',
-      connectedMeta: gameName,
+      connectedMeta: getConnectedMeta('itch', gameName, connections.find((connection) => connection.id === 'itch')?.settings),
       subtitle: 'Manage how Aggro uses your itch.io connection.',
       ssoHost: 'itch.io',
       ssoApp: 'itch.io',

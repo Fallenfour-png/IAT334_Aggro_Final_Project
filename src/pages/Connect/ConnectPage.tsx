@@ -9,7 +9,7 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { useUnsavedChanges } from '../../lib/useUnsavedChanges';
 import { useStore } from '../../state/store';
 import type { Connection, ConnectionId, ConnectionSettings } from '../../state/types';
-import { APP_TYPES, defaultSettings, getApps, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
+import { APP_TYPES, defaultSettings, getApps, getConnectedMeta, type AppDef, type AppTypeFilter, type FormItem, type PickerField } from './connectData';
 import '../Home/home.css';
 import './connect.css';
 import { SEP } from '../../lib/meta';
@@ -407,11 +407,12 @@ function EditOverlay({ app, onClose, connecting = false }: { app: AppDef; onClos
     }
     if (connecting) {
       const another = !!conn?.connected;
+      const connectedMeta = getConnectedMeta(app.id, app.connectedMeta, settings);
       setConnection(
         app.id,
         { connected: true, failed: false, settings },
         another ? `${app.name} server connected` : `${app.name} connected`,
-        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection${SEP}${app.connectedMeta}${SEP}Just now` },
+        { title: another ? `Another ${app.name} server connected` : `${app.name} connected`, meta: `Connection${SEP}${connectedMeta}${SEP}Just now` },
       );
     } else {
       setConnection(app.id, { settings }, `${app.name} settings saved`);
@@ -511,7 +512,7 @@ function SetupReturnCallout({ onClose }: { onClose: () => void }) {
 
 export function ConnectPage() {
   const { state, setConnection } = useStore();
-  const apps = getApps(state.project?.name ?? 'Your game');
+  const apps = getApps(state.project?.name ?? 'Your game', state.connections);
   const [open, setOpen] = useState<Open>(null);
   const [returnDismissed, setReturnDismissed] = useState(false);
   const showReturn = state.project?.setupDone === false && state.connections.some((c) => c.connected) && !open && !returnDismissed;
